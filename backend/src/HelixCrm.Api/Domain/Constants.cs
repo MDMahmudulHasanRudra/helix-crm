@@ -145,3 +145,45 @@ public static class LeadRoutingState
     public const string AutoRouted = "AutoRouted";
     public const string SdrQueue = "SdrQueue";
 }
+
+public static class ModuleKeys
+{
+    public const string Accounts = "accounts";
+    public const string Contacts = "contacts";
+    public const string Leads = "leads";
+    public const string Deals = "deals";
+    public const string Activities = "activities";
+    public const string Calendar = "calendar";
+    public const string Tickets = "tickets";
+    public const string Quotes = "quotes";
+    public const string Invoices = "invoices";
+    public const string Products = "products";
+    public const string Reports = "reports";
+    public const string Automations = "automations";
+    public const string Email = "email";
+    public const string Orders = "orders";
+    public const string Warehouse = "warehouse";
+    public const string Finance = "finance";
+    public const string Labels = "labels";
+    public const string Marketing = "marketing";
+    public const string Portal = "portal";
+    public const string KnowledgeBase = "knowledge_base";
+    public const string Workflows = "workflows";
+    public const string AiCopilot = "ai_copilot";
+}
+
+public static class RecordScopes
+{
+    public const string All = "All";
+    public const string Team = "Team";
+    public const string Own = "Own";
+    public static readonly string[] AllScopes = [All, Team, Own];
+}
+
+public static class FieldAccessLevels
+{
+    public const string ReadWrite = "ReadWrite";
+    public const string ReadOnly = "ReadOnly";
+    public const string Hidden = "Hidden";
+    public static readonly string[] All = [ReadWrite, ReadOnly, Hidden];
+}

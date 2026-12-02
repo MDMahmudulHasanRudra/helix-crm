@@ -30,6 +30,18 @@ public record AuditDto(Guid Id, string Action, string EntityType, Guid EntityId,
 
 public record CustomFieldValueDto(string Key, string Label, string FieldType, string? Value, string[] Options, bool IsRequired, string? Placeholder, string? HelpText);
 
+public record BulkActionRequest(
+    List<Guid> Ids,
+    string Action,
+    Guid? OwnerId = null,
+    string? Status = null,
+    Guid? StageId = null,
+    string[]? Tags = null);
+
+public record BulkActionResult(int Affected, string Action);
+
+public record InlineFieldRequest(string Field, string? Value);
+
 public static class SharedMapper
 {
     public static ActivityDto Activity(Domain.Activity a, Domain.User? owner, string? relatedName = null, string? emailStatus = null) => new(

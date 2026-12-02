@@ -37,6 +37,14 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
     public DbSet<CustomFieldDefinition> CustomFieldDefinitions => Set<CustomFieldDefinition>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<OrganizationModule> OrganizationModules => Set<OrganizationModule>();
+    public DbSet<SavedView> SavedViews => Set<SavedView>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<PermissionPolicy> PermissionPolicies => Set<PermissionPolicy>();
+    public DbSet<FieldPermission> FieldPermissions => Set<FieldPermission>();
+    public DbSet<UserInvitation> UserInvitations => Set<UserInvitation>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
 
     /// <summary>
     /// Resolves the workspace for the current request or background scope.
@@ -343,6 +351,87 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
             e.Property(x => x.Reason).HasMaxLength(30);
             e.Property(x => x.Note).HasMaxLength(500);
             e.HasIndex(x => new { x.OrganizationId, x.Email }).IsUnique();
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<OrganizationModule>(e =>
+        {
+            e.Property(x => x.ModuleKey).HasMaxLength(50);
+            e.Property(x => x.DisplayLabel).HasMaxLength(80);
+            e.HasIndex(x => new { x.OrganizationId, x.ModuleKey }).IsUnique().HasFilter("\"IsDeleted\" = false");
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<SavedView>(e =>
+        {
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.GroupByField).HasMaxLength(60);
+            e.Property(x => x.SortField).HasMaxLength(60);
+            e.Property(x => x.SortDir).HasMaxLength(10);
+            e.Property(x => x.ViewMode).HasMaxLength(20);
+            e.HasIndex(x => new { x.OrganizationId, x.EntityType, x.OwnerId });
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<Team>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Description).HasMaxLength(400);
+            e.HasOne(x => x.LeadUser).WithMany().HasForeignKey(x => x.LeadUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Members).WithOne(x => x.Team!).HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique().HasFilter("\"IsDeleted\" = false");
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<TeamMember>(e =>
+        {
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.OrganizationId, x.TeamId, x.UserId }).IsUnique().HasFilter("\"IsDeleted\" = false");
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<PermissionPolicy>(e =>
+        {
+            e.Property(x => x.Role).HasMaxLength(30);
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.Scope).HasMaxLength(20);
+            e.HasIndex(x => new { x.OrganizationId, x.Role, x.EntityType }).IsUnique().HasFilter("\"IsDeleted\" = false");
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<FieldPermission>(e =>
+        {
+            e.Property(x => x.Role).HasMaxLength(30);
+            e.Property(x => x.EntityType).HasMaxLength(40);
+            e.Property(x => x.FieldKey).HasMaxLength(60);
+            e.Property(x => x.Access).HasMaxLength(20);
+            e.HasIndex(x => new { x.OrganizationId, x.Role, x.EntityType, x.FieldKey }).IsUnique().HasFilter("\"IsDeleted\" = false");
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<UserInvitation>(e =>
+        {
+            e.Property(x => x.Email).HasMaxLength(254);
+            e.Property(x => x.FirstName).HasMaxLength(100);
+            e.Property(x => x.LastName).HasMaxLength(100);
+            e.Property(x => x.Role).HasMaxLength(30);
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.Property(x => x.TokenHash).HasMaxLength(128);
+            e.HasIndex(x => new { x.OrganizationId, x.Email });
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        b.Entity<Attachment>(e =>
+        {
+            e.Property(x => x.RelatedType).HasMaxLength(40);
+            e.Property(x => x.FileName).HasMaxLength(260);
+            e.Property(x => x.ContentType).HasMaxLength(160);
+            e.Property(x => x.StorageProvider).HasMaxLength(20);
+            e.Property(x => x.StorageKey).HasMaxLength(300);
+            e.Property(x => x.Sha256Hash).HasMaxLength(64);
+            e.HasIndex(x => new { x.OrganizationId, x.RelatedType, x.RelatedId });
             e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
         });
     }

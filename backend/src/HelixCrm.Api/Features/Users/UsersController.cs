@@ -1,6 +1,9 @@
+using System.Security.Cryptography;
+using System.Text;
 using HelixCrm.Api.Common;
 using HelixCrm.Api.Data;
 using HelixCrm.Api.Domain;
+using HelixCrm.Api.Features.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +12,12 @@ namespace HelixCrm.Api.Features.Users;
 
 [ApiController]
 [Route("api/v1/users")]
-public class UsersController(HelixDbContext db) : ControllerBase
+public class UsersController(HelixDbContext db, EmailOutbox emailOutbox) : ControllerBase
 {
     public record CreateUserRequest(string? Email, string? FirstName, string? LastName, string? Role, string? Password, string? Title, string? Phone);
     public record UpdateUserRequest(string? FirstName, string? LastName, string? Role, string? Title, string? Phone, bool? IsActive);
+    public record InviteUserRequest(string? Email, string? FirstName, string? LastName, string? Role, string? Title);
+    public record InvitationDto(Guid Id, string Email, string FirstName, string LastName, string Role, string? Title, DateTime ExpiresAt, DateTime? AcceptedAt, DateTime CreatedAt);
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UserDto>>> List([FromQuery] string? search, [FromQuery] bool includeInactive = false)

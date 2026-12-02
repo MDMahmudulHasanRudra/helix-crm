@@ -496,3 +496,102 @@ public class EmailSuppression : OrgEntity
     public string Reason { get; set; } = EmailSuppressionReason.Unsubscribed;
     public string? Note { get; set; }
 }
+
+/// <summary>
+/// Workspace-level toggle and custom display label for each CRM module (OpenCRM pattern).
+/// Disabling a module hides it from UI, search, and API without deleting rows.
+/// </summary>
+public class OrganizationModule : OrgEntity
+{
+    public string ModuleKey { get; set; } = "";
+    public bool IsEnabled { get; set; } = true;
+    public string? DisplayLabel { get; set; }
+    public string ConfigJson { get; set; } = "{}";
+}
+
+/// <summary>
+/// Per-user or workspace-shared saved filter, column, grouping, and view configuration (Twenty pattern).
+/// </summary>
+public class SavedView : OrgEntity
+{
+    public string EntityType { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Guid? OwnerId { get; set; }
+    public string FiltersJson { get; set; } = "{}";
+    public string ColumnsJson { get; set; } = "[]";
+    public string? GroupByField { get; set; }
+    public string? SortField { get; set; }
+    public string? SortDir { get; set; }
+    public string ViewMode { get; set; } = "table";
+    public bool IsDefault { get; set; }
+    public bool IsPinned { get; set; }
+}
+
+public class Team : OrgEntity
+{
+    public string Name { get; set; } = "";
+    public string? Description { get; set; }
+    public Guid? LeadUserId { get; set; }
+    public User? LeadUser { get; set; }
+    public List<TeamMember> Members { get; set; } = [];
+}
+
+public class TeamMember : OrgEntity
+{
+    public Guid TeamId { get; set; }
+    public Team? Team { get; set; }
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+}
+
+/// <summary>
+/// Role-based entity CRUD + record visibility scope (All, Team, Own).
+/// </summary>
+public class PermissionPolicy : OrgEntity
+{
+    public string Role { get; set; } = Roles.Rep;
+    public string EntityType { get; set; } = "";
+    public string Scope { get; set; } = RecordScopes.All;
+    public bool CanCreate { get; set; } = true;
+    public bool CanRead { get; set; } = true;
+    public bool CanUpdate { get; set; } = true;
+    public bool CanDelete { get; set; } = true;
+    public bool CanExport { get; set; } = true;
+}
+
+/// <summary>
+/// Field-level security override per role and entity (ReadWrite, ReadOnly, Hidden).
+/// </summary>
+public class FieldPermission : OrgEntity
+{
+    public string Role { get; set; } = Roles.Rep;
+    public string EntityType { get; set; } = "";
+    public string FieldKey { get; set; } = "";
+    public string Access { get; set; } = FieldAccessLevels.ReadWrite;
+}
+
+public class UserInvitation : OrgEntity
+{
+    public string Email { get; set; } = "";
+    public string FirstName { get; set; } = "";
+    public string LastName { get; set; } = "";
+    public string Role { get; set; } = Roles.Rep;
+    public string? Title { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+    public Guid? InvitedByUserId { get; set; }
+}
+
+public class Attachment : OrgEntity
+{
+    public string RelatedType { get; set; } = EntityTypes.Account;
+    public Guid RelatedId { get; set; }
+    public string FileName { get; set; } = "";
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public string StorageProvider { get; set; } = "Local";
+    public string StorageKey { get; set; } = "";
+    public string Sha256Hash { get; set; } = "";
+    public bool IsPublicPortalVisible { get; set; }
+}
