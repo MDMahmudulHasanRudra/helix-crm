@@ -7,13 +7,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Filter,
   ListOrdered,
   Plus,
   TrendingUp,
 } from "lucide-react";
 import { useCalendarEvents } from "@/lib/api";
-import { useWorkspace } from "@/components/shell/workspace-provider";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/layout";
 import { Button } from "@/components/ui/button";
@@ -30,7 +28,6 @@ const EVENT_TYPES = [
 ];
 
 export default function CalendarPage() {
-  const { me } = useWorkspace();
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [viewMode, setViewMode] = useState<"month" | "agenda">("month");
   const [selectedType, setSelectedType] = useState("All");
@@ -47,7 +44,7 @@ export default function CalendarPage() {
   const queryStart = useMemo(() => new Date(year, month - 1, 1).toISOString(), [year, month]);
   const queryEnd = useMemo(() => new Date(year, month + 2, 0).toISOString(), [year, month]);
 
-  const { data: events, isLoading, mutate: refresh } = useCalendarEvents({
+  const { data: events, mutate: refresh } = useCalendarEvents({
     start: queryStart,
     end: queryEnd,
     type: selectedType === "All" ? undefined : selectedType,

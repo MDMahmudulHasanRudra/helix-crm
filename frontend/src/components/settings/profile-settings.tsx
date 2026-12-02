@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { KeyRound, LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { mutate } from "@/lib/api";
@@ -18,14 +19,14 @@ export function ProfileSettings() {
   const [form, setForm] = useState({ firstName: "", lastName: "", title: "", phone: "" });
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
 
-  useEffect(() => {
+  useResetOn(me.user.id, () => {
     setForm({
       firstName: me.user.firstName,
       lastName: me.user.lastName,
       title: me.user.title ?? "",
       phone: me.user.phone ?? "",
     });
-  }, [me.user]);
+  });
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate } from "@/lib/api";
@@ -35,8 +36,7 @@ export function ProductDialog({
     isActive: true,
   });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? (product?.id ?? "new") : null, () => {
     setForm({
       name: product?.name ?? "",
       sku: product?.sku ?? "",
@@ -46,7 +46,7 @@ export function ProductDialog({
       category: product?.category ?? "",
       isActive: product?.isActive ?? true,
     });
-  }, [open, product]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

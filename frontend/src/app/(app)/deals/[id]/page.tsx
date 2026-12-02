@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate, useDeal, usePipelines } from "@/lib/api";
 import { formatDate, formatDateTime, money, pluralize } from "@/lib/utils";
-import { DetailField, PageHeader } from "@/components/ui/layout";
+import { DetailField } from "@/components/ui/layout";
 import { Button, IconButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, EmptyState, Progress, Skeleton } from "@/components/ui/primitives";
 import { Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTrigger, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlays";

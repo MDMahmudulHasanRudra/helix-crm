@@ -159,7 +159,14 @@ export function DonutChart({
   const sum = total ?? data.reduce((acc, item) => acc + item.value, 0);
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
-  let offset = 0;
+  // Precompute each slice's start so render never mutates a variable.
+  const slices = data.map((item, index) => {
+    const dash = (sum > 0 ? item.value / sum : 0) * circumference;
+    const offset = data
+      .slice(0, index)
+      .reduce((acc, prev) => acc + (sum > 0 ? prev.value / sum : 0) * circumference, 0);
+    return { item, dash, offset };
+  });
 
   return (
     <div className="flex items-center gap-4">
@@ -173,10 +180,7 @@ export function DonutChart({
             stroke="var(--surface-3)"
             strokeWidth={thickness}
           />
-          {data.map((item) => {
-            const fraction = sum > 0 ? item.value / sum : 0;
-            const dash = fraction * circumference;
-            const circle = (
+          {slices.map(({ item, dash, offset }) => (
               <circle
                 key={item.label}
                 cx={size / 2}
@@ -191,10 +195,7 @@ export function DonutChart({
               >
                 <title>{`${item.label}: ${item.value}`}</title>
               </circle>
-            );
-            offset += dash;
-            return circle;
-          })}
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[19px] font-semibold leading-none tracking-tight text-foreground">

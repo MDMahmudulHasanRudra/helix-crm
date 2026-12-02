@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useNow } from "@/lib/use-now";
 import { useRouter } from "next/navigation";
 import {
   AlarmClock,
@@ -21,7 +22,7 @@ import { cn, formatDate, relativeTime } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/layout";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, SearchInput } from "@/components/ui/fields";
-import { Avatar, Badge, EmptyState, SegmentedControl, Skeleton } from "@/components/ui/primitives";
+import { Avatar, Badge, SegmentedControl, Skeleton } from "@/components/ui/primitives";
 import { DataTable, Pagination, type Column } from "@/components/shared/data-table";
 import { PriorityBadge, StatusBadge } from "@/components/shared/badges";
 import { TicketDialog } from "@/components/tickets/ticket-dialog";
@@ -69,9 +70,9 @@ export default function TicketsPage() {
     pageSize: view === "board" ? 200 : PAGE_SIZE,
   });
 
-  const tickets = data?.items ?? [];
+  const now = useNow();
+  const tickets = useMemo(() => data?.items ?? [], [data]);
   const summary = useMemo(() => {
-    const now = Date.now();
     return {
       open: tickets.filter((ticket) => ticket.status === "Open").length,
       pending: tickets.filter((ticket) => ticket.status === "Pending").length,
@@ -83,7 +84,7 @@ export default function TicketsPage() {
           (ticket.slaBreached || (ticket.slaDueAt && new Date(ticket.slaDueAt).getTime() < now)),
       ).length,
     };
-  }, [tickets]);
+  }, [tickets, now]);
 
   const columns = useMemo<Column<TicketListItem>[]>(
     () => [
@@ -297,9 +298,10 @@ export default function TicketsPage() {
 }
 
 function SlaLabel({ ticket }: { ticket: TicketListItem }) {
+  const now = useNow();
   if (!ticket.slaDueAt) return <span className="text-[10.5px] text-faint">—</span>;
   const done = ticket.status === "Resolved" || ticket.status === "Closed";
-  const diff = new Date(ticket.slaDueAt).getTime() - Date.now();
+  const diff = new Date(ticket.slaDueAt).getTime() - now;
   const breached = !done && (ticket.slaBreached || diff < 0);
   return (
     <span className={cn("inline-flex items-center gap-1 text-[10.5px]", breached ? "font-medium text-danger" : "text-faint")}>

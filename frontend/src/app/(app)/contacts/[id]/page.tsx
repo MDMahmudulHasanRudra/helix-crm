@@ -13,7 +13,6 @@ import {
   Globe,
   LifeBuoy,
   Mail,
-  MapPin,
   MoreHorizontal,
   Pencil,
   Phone,

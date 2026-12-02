@@ -45,6 +45,7 @@ export default function DealsPage() {
     const params = new URLSearchParams(window.location.search);
     const account = params.get("accountId");
     if (account) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- URL params are only readable after hydration
       setAccountId(account);
       setView("table");
     }

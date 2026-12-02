@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using HelixCrm.Api.Domain;
 using MailKit;
 using MailKit.Net.Imap;
@@ -31,14 +32,23 @@ public interface IEmailTransport
 }
 
 /// <summary>Plain SMTP/IMAP transport. Provider adapters can replace this later.</summary>
-public class MailKitEmailTransport : IEmailTransport
+public class MailKitEmailTransport(EmailHostGuard guard, ILogger<MailKitEmailTransport> logger) : IEmailTransport
 {
+    private const string SmtpUnavailable =
+        "Could not reach the SMTP server. Check the host, port, security mode and credentials.";
+    private const string ImapUnavailable =
+        "Could not reach the IMAP server. Check the host, port, security mode and credentials.";
+    private const string SmtpBlocked =
+        "The SMTP host resolves to a private network address, which is not allowed.";
+    private const string ImapBlocked =
+        "The IMAP host resolves to a private network address, which is not allowed.";
+
     public async Task SendAsync(EmailAccount account, string? smtpPassword, OutboundMail mail, CancellationToken ct = default)
     {
         var message = BuildMessage(mail);
 
         using var client = new SmtpClient();
-        await client.ConnectAsync(account.SmtpHost, account.SmtpPort, Security(account.SmtpSecurity), ct);
+        await ConnectAsync(client, account.SmtpHost, account.SmtpPort, account.SmtpSecurity, ct);
         if (!string.IsNullOrWhiteSpace(account.SmtpUsername))
         {
             if (string.IsNullOrWhiteSpace(smtpPassword))
@@ -66,7 +76,7 @@ public class MailKitEmailTransport : IEmailTransport
             else
             {
                 using var client = new SmtpClient();
-                await client.ConnectAsync(account.SmtpHost, account.SmtpPort, Security(account.SmtpSecurity), ct);
+                await ConnectAsync(client, account.SmtpHost, account.SmtpPort, account.SmtpSecurity, ct);
                 if (!string.IsNullOrWhiteSpace(account.SmtpUsername))
                 {
                     if (string.IsNullOrWhiteSpace(smtpPassword))
@@ -77,9 +87,17 @@ public class MailKitEmailTransport : IEmailTransport
                 smtpOk = true;
             }
         }
+        catch (Exception ex) when (ex is not EmailHostBlockedException)
+        {
+            // Never echo socket or resolver detail back to the caller: for an arbitrary
+            // host and port that text is a port scanner. Full detail stays in the log.
+            logger.LogWarning(ex, "SMTP connection check failed for {Host}:{Port}.", account.SmtpHost, account.SmtpPort);
+            smtpError = SmtpUnavailable;
+        }
         catch (Exception ex)
         {
-            smtpError = Trim(ex.Message, 500);
+            logger.LogWarning(ex, "SMTP host rejected for {Host}.", account.SmtpHost);
+            smtpError = SmtpBlocked;
         }
 
         try
@@ -91,7 +109,7 @@ public class MailKitEmailTransport : IEmailTransport
             else
             {
                 using var client = new ImapClient();
-                await client.ConnectAsync(account.ImapHost, account.ImapPort, Security(account.ImapSecurity), ct);
+                await ConnectAsync(client, account.ImapHost, account.ImapPort, account.ImapSecurity, ct);
                 if (!string.IsNullOrWhiteSpace(account.ImapUsername))
                 {
                     if (string.IsNullOrWhiteSpace(imapPassword))
@@ -107,9 +125,15 @@ public class MailKitEmailTransport : IEmailTransport
                 imapOk = true;
             }
         }
+        catch (Exception ex) when (ex is not EmailHostBlockedException)
+        {
+            logger.LogWarning(ex, "IMAP connection check failed for {Host}:{Port}.", account.ImapHost, account.ImapPort);
+            imapError = ImapUnavailable;
+        }
         catch (Exception ex)
         {
-            imapError = Trim(ex.Message, 500);
+            logger.LogWarning(ex, "IMAP host rejected for {Host}.", account.ImapHost);
+            imapError = ImapBlocked;
         }
 
         return new EmailAccountCheck(smtpOk, smtpError, imapOk, imapError);
@@ -122,7 +146,7 @@ public class MailKitEmailTransport : IEmailTransport
             return new InboundFetch([], lastUid);
 
         using var client = new ImapClient();
-        await client.ConnectAsync(account.ImapHost, account.ImapPort, Security(account.ImapSecurity), ct);
+        await ConnectAsync(client, account.ImapHost, account.ImapPort, account.ImapSecurity, ct);
         if (!string.IsNullOrWhiteSpace(account.ImapUsername))
         {
             if (string.IsNullOrWhiteSpace(imapPassword))
@@ -159,6 +183,34 @@ public class MailKitEmailTransport : IEmailTransport
         await folder.CloseAsync(false, ct);
         await client.DisconnectAsync(true, ct);
         return new InboundFetch(messages, maxUid);
+    }
+
+    /// <summary>
+    /// Dials only the addresses the guard vetted, then hands MailKit the connected socket
+    /// with the original host name so TLS still validates the certificate against it.
+    /// </summary>
+    private async Task ConnectAsync(MailService client, string host, int port, string? security, CancellationToken ct)
+    {
+        var addresses = await guard.ResolveAllowedAsync(host, ct);
+        if (addresses is null)
+        {
+            await client.ConnectAsync(host, port, Security(security), ct);
+            return;
+        }
+
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp); // dual-mode: IPv4 and IPv6
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(client.Timeout);
+            await socket.ConnectAsync(addresses, port, timeout.Token);
+            await client.ConnectAsync(socket, host, port, Security(security), ct); // MailKit now owns the socket
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
     }
 
     internal static MimeMessage BuildMessage(OutboundMail mail)
@@ -233,7 +285,4 @@ public class MailKitEmailTransport : IEmailTransport
         EmailSecurity.None => SecureSocketOptions.None,
         _ => SecureSocketOptions.StartTls
     };
-
-    private static string? Trim(string? value, int max) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Length > max ? value[..max] : value;
 }

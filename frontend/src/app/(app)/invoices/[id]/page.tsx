@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Building2,
   CalendarDays,
-  CheckCircle2,
   ChevronRight,
   CircleDollarSign,
   CreditCard,

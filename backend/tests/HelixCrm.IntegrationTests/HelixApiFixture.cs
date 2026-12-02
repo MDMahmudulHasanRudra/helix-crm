@@ -38,6 +38,9 @@ public sealed class HelixApiFixture : WebApplicationFactory<Program>, IAsyncLife
         Environment.SetEnvironmentVariable("Email__DispatcherEnabled", "false");
         Environment.SetEnvironmentVariable("Email__InboundEnabled", "false");
         Environment.SetEnvironmentVariable("Cookie__Secure", "false");
+        // Every test signs in from the same loopback address; the production cap of
+        // 10/min would turn suite growth into random 429s.
+        Environment.SetEnvironmentVariable("Auth__LoginPermitsPerMinute", "1000");
     }
 
     public bool Enabled => ConnectionString is not null;
@@ -71,6 +74,16 @@ public sealed class HelixApiFixture : WebApplicationFactory<Program>, IAsyncLife
             new DbContextOptionsBuilder<HelixDbContext>().UseNpgsql(ConnectionString).Options,
             new FixedTenant(organizationId));
     }
+
+    public async Task<HttpClient> LoginAsAsync(string email, string password)
+    {
+        var response = await Client.PostAsJsonAsync("/api/v1/auth/login", new { email, password });
+        response.EnsureSuccessStatusCode();
+        return Client;
+    }
+
+    public async Task<HttpClient> LoginAsManagerAsync() =>
+        await LoginAsAsync("jordan@helixcrm.dev", "Demo@123");
 
     public async Task<HttpClient> LoginAsAdminAsync()
     {

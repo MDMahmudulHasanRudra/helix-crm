@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import {
   AlertTriangle,
   Inbox,
@@ -29,7 +30,7 @@ import {
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { Button, IconButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, EmptyState, Skeleton } from "@/components/ui/primitives";
-import { Field, Input, NativeSelect, SearchInput, Textarea } from "@/components/ui/fields";
+import { Field, Input, NativeSelect, SearchInput } from "@/components/ui/fields";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatDateTime, relativeTime } from "@/lib/utils";
@@ -100,7 +101,7 @@ function Stat({ label, value, detail, danger }: { label: string; value: string; 
 
 function Mailboxes() {
   const { me } = useWorkspace();
-  const canManage = me.user.role === "Admin" || me.user.role === "Manager";
+  const canManage = me.user.role === "Admin";
   const { data: accounts, isLoading } = useEmailAccounts();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<EmailAccount | null>(null);
@@ -261,8 +262,7 @@ function MailboxDialog({ open, onOpenChange, account }: { open: boolean; onOpenC
     isDefault: false,
   });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? (account?.id ?? "new") : null, () => {
     setForm({
       name: account?.name ?? "",
       fromName: account?.fromName ?? "",
@@ -283,7 +283,7 @@ function MailboxDialog({ open, onOpenChange, account }: { open: boolean; onOpenC
       isActive: account?.isActive ?? true,
       isDefault: account?.isDefault ?? false,
     });
-  }, [open, account]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -442,7 +442,7 @@ function MailboxDialog({ open, onOpenChange, account }: { open: boolean; onOpenC
 
 function Outbox() {
   const { me } = useWorkspace();
-  const canManage = me.user.role === "Admin" || me.user.role === "Manager";
+  const canManage = me.user.role === "Admin";
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const { data, isLoading } = useEmailOutbox({ status: status || undefined, search: search || undefined, pageSize: 50 });
@@ -591,11 +591,10 @@ function LinkDialog({ messageId, onOpenChange }: { messageId: string | null; onO
   const [saving, setSaving] = useState(false);
   const { data } = useTickets({ search: search || undefined, pageSize: 8 });
 
-  useEffect(() => {
-    if (!messageId) return;
+  useResetOn(messageId, () => {
     setSearch("");
     setTicketId("");
-  }, [messageId]);
+  });
 
   async function submit() {
     if (!messageId || !ticketId) {
@@ -651,7 +650,7 @@ function LinkDialog({ messageId, onOpenChange }: { messageId: string | null; onO
 
 function Suppressions() {
   const { me } = useWorkspace();
-  const canManage = me.user.role === "Admin" || me.user.role === "Manager";
+  const canManage = me.user.role === "Admin";
   const [search, setSearch] = useState("");
   const { data, isLoading } = useEmailSuppressions({ search: search || undefined, pageSize: 100 });
   const [email, setEmail] = useState("");

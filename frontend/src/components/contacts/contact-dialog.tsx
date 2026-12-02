@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate, useAccounts, useCustomFields } from "@/lib/api";
@@ -47,8 +48,7 @@ export function ContactDialog({
     isPrimary: false,
   });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${contact?.id ?? "new"}:${presetAccountId ?? ""}` : null, () => {
     setForm({
       firstName: contact?.firstName ?? "",
       lastName: contact?.lastName ?? "",
@@ -69,7 +69,7 @@ export function ContactDialog({
     setCustomValues(
       Object.fromEntries((contact?.customFields ?? []).map((field) => [field.key, field.value ?? ""])),
     );
-  }, [open, contact, presetAccountId, me.user.id]);
+  });
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));

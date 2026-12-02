@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { BellRing, ListChecks, Pencil, Plus, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { mutate, useAutomations } from "@/lib/api";
@@ -171,8 +172,7 @@ function RuleDialog({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: "", eventType: "LeadCreated", actionType: "CreateTask", taskSubject: "", durationDays: "1", isActive: true });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? (rule?.id ?? "new") : null, () => {
     const config = readConfig(rule?.actionConfigJson ?? "{}");
     setForm({
       name: rule?.name ?? "",
@@ -182,7 +182,7 @@ function RuleDialog({
       durationDays: String(config.durationDays),
       isActive: rule?.isActive ?? true,
     });
-  }, [open, rule]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

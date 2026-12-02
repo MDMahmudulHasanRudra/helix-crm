@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate, useCustomFields } from "@/lib/api";
@@ -46,8 +47,7 @@ export function LeadDialog({
     tags: "",
   });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? (lead?.id ?? "new") : null, () => {
     setForm({
       firstName: lead?.firstName ?? "",
       lastName: lead?.lastName ?? "",
@@ -67,7 +67,7 @@ export function LeadDialog({
     setCustomValues(
       Object.fromEntries((lead?.customFields ?? []).map((field) => [field.key, field.value ?? ""])),
     );
-  }, [open, lead, me.user.id]);
+  });
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));

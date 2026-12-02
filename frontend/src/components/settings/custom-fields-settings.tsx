@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { Braces, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -189,8 +190,7 @@ function FieldDialog({
     helpText: "",
   });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${field?.id ?? "new"}:${defaultEntity}` : null, () => {
     setForm({
       entityType: field?.entityType ?? defaultEntity,
       label: field?.label ?? "",
@@ -202,7 +202,7 @@ function FieldDialog({
       placeholder: field?.placeholder ?? "",
       helpText: field?.helpText ?? "",
     });
-  }, [open, field, defaultEntity]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

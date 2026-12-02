@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
-import { Building2, Globe2, Image, Moon, Palette, Sun } from "lucide-react";
+import { Building2, Globe2, Image as ImageIcon, Moon, Palette, Sun } from "lucide-react";
 import { mutate } from "@/lib/api";
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { useTheme } from "@/components/providers";
@@ -40,14 +41,14 @@ export function WorkspaceSettings() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: "", currency: "USD", timeZone: "UTC", logoUrl: "" });
 
-  useEffect(() => {
+  useResetOn(me.organization.id, () => {
     setForm({
       name: me.organization.name,
       currency: me.organization.currency,
       timeZone: me.organization.timeZone,
       logoUrl: me.organization.logoUrl ?? "",
     });
-  }, [me.organization]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -101,7 +102,9 @@ export function WorkspaceSettings() {
             <Field label="Logo URL" hint="Square image, at least 128px">
               <div className="flex items-center gap-2">
                 <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2 text-faint">
-                  {form.logoUrl ? <img src={form.logoUrl} alt="" className="size-full object-cover" /> : <Image className="size-3.5" />}
+                  {/* Arbitrary user-supplied URL, so next/image (which needs allow-listed hosts) does not fit. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {form.logoUrl ? <img src={form.logoUrl} alt="" className="size-full object-cover" /> : <ImageIcon className="size-3.5" />}
                 </span>
                 <Input value={form.logoUrl} onChange={(event) => setForm({ ...form, logoUrl: event.target.value })} placeholder="https://…/logo.png" disabled={!isAdmin} />
               </div>

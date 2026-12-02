@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import useSWR, { mutate as globalMutate } from "swr";
 import { toast } from "sonner";
 import { mutate } from "@/lib/api";
 import type { Activity } from "@/lib/types";
-import { fromDateInput, toDateInput } from "@/lib/utils";
+import { toDateInput } from "@/lib/utils";
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/fields";
@@ -47,8 +48,7 @@ export function ActivityDialog({
     open && !relatedId ? `/${recordPath(linkType)}?page=1&pageSize=200` : null,
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${activity?.id ?? "new"}:${relatedType ?? ""}:${relatedId ?? ""}` : null, () => {
     setType(activity?.type ?? "Task");
     setSubject(activity?.subject ?? "");
     setBody(activity?.body ?? "");
@@ -59,7 +59,7 @@ export function ActivityDialog({
     setLinkType(relatedType ?? activity?.relatedType ?? "Account");
     setLinkId(relatedId ?? activity?.relatedId ?? "");
     setDuration(activity?.durationMinutes ? String(activity.durationMinutes) : "");
-  }, [open, activity, relatedType, relatedId, me.user.id]);
+  });
 
   function recordLabel(record: Record<string, unknown>) {
     return String(record.fullName ?? record.name ?? record.subject ?? record.number ?? "Untitled");

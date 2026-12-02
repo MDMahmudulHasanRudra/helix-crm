@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useNow } from "@/lib/use-now";
 import Link from "next/link";
 import {
   AlarmClock,
@@ -68,11 +69,11 @@ export default function ActivitiesPage() {
     pageSize: view === "grouped" ? 200 : PAGE_SIZE,
   });
 
-  const activities = data?.items ?? [];
+  const now = useNow();
+  const activities = useMemo(() => data?.items ?? [], [data]);
 
   const summary = useMemo(() => {
-    const now = Date.now();
-    const start = new Date();
+    const start = new Date(now);
     start.setHours(0, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
@@ -82,7 +83,7 @@ export default function ActivitiesPage() {
       today: activities.filter((item) => item.dueAt && new Date(item.dueAt) >= start && new Date(item.dueAt) < end).length,
       completed: activities.filter((item) => item.status === "Completed").length,
     };
-  }, [activities]);
+  }, [activities, now]);
 
   const groups = useMemo(() => groupActivities(activities), [activities]);
 

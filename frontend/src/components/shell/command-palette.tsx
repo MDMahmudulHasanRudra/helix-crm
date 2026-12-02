@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
@@ -85,16 +86,16 @@ export function CommandPalette({
     );
   }, [query, data]);
 
-  useEffect(() => {
+  // Clear the query whenever the palette closes, so it reopens empty.
+  useResetOn(open ? null : "closed", () => {
+    setQuery("");
     setActive(0);
-  }, [query]);
+  });
 
   useEffect(() => {
-    if (open) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 40);
-      return () => clearTimeout(timer);
-    }
-    setQuery("");
+    if (!open) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => clearTimeout(timer);
   }, [open]);
 
   function go(href: string) {
@@ -131,7 +132,10 @@ export function CommandPalette({
             <input
               ref={inputRef}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
+              }}
               onKeyDown={onKeyDown}
               placeholder="Search accounts, contacts, deals…"
               className="h-12 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-faint"

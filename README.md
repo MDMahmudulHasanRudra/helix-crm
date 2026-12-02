@@ -76,7 +76,7 @@ The frontend proxies `/api/v1/*` to `http://localhost:5080` (override with `API_
 
 ```bash
 dotnet build backend/src/HelixCrm.Api          # compile the API
-dotnet test backend/tests/HelixCrm.Tests       # unit tests (82)
+dotnet test backend/tests/HelixCrm.Tests       # unit tests (111)
 dotnet ef migrations add <Name> --project backend/src/HelixCrm.Api
 powershell -File scripts/smoke.ps1             # full API smoke test (auth, CRUD, exports, autonomous)
 cd frontend && npm run build                   # production build
@@ -93,7 +93,7 @@ export HELIX_TEST_POSTGRES="Host=localhost;Port=5433;Database=helix_crm;Username
 dotnet test backend/tests/HelixCrm.IntegrationTests
 ```
 
-Each run creates a throwaway database (`helix_it_*`), applies migrations, boots the API with `WebApplicationFactory`, and covers tenant isolation, duplicate merge, lead conversion and the email layer (encrypted credentials, ticket reply threading, suppression and inbound review). Without `HELIX_TEST_POSTGRES` those nine tests are reported as skipped, not passed.
+Each run creates a throwaway database (`helix_it_*`), applies migrations, boots the API with `WebApplicationFactory`, and covers tenant isolation, duplicate merge, lead conversion and the email layer (encrypted credentials, ticket reply threading, suppression and inbound review). Without `HELIX_TEST_POSTGRES` those twelve tests are reported as skipped, not passed.
 
 > When running EF Core design-time commands set `Database__AutoMigrate=false` so the running app does not race the tooling.
 
@@ -152,6 +152,8 @@ docker-compose.yml   db + api + web
 | `Email__InboundEnabled` | `true` | Run the IMAP polling worker |
 | `Email__DispatchIntervalSeconds` | `15` | Outbox poll interval |
 | `Email__InboundIntervalMinutes` | `2` | IMAP poll interval |
+| `Email__AllowPrivateHosts` | `false` | Allow mailboxes that resolve to loopback/private/link-local addresses; for local relays only |
+| `Auth__LoginPermitsPerMinute` | `10` | Sign-in attempts allowed per client IP per minute |
 | `Cors__Origins__0` | `http://localhost:3000` | Allowed browser origin |
 | `API_URL` (web) | `http://localhost:5080` | Upstream API for the Next proxy |
 
@@ -163,8 +165,10 @@ docker-compose.yml   db + api + web
 - Sessions use a signed JWT delivered as an `httpOnly`, `SameSite=Lax` cookie; the API also accepts `Authorization: Bearer` for integrations. In Production the API will not start with a missing, short, or sample JWT key.
 - Every query is scoped to the signed-in user's organisation through EF Core global query filters; workspace lookups go through a tenant-scoped helper, so IDs alone never grant cross-tenant access.
 - Mutations are role-gated (Admin/Manager/Rep) and every create/update/delete is written to an immutable audit log.
+- Mailbox create, update and Test are Admin-only. Changing the SMTP/IMAP host, port or username clears the stored password unless a new one is supplied, so pointing a mailbox at another server cannot reuse the old secret.
 - Mailbox passwords are encrypted at rest with a DataProtection key ring; audit entries exclude the ciphertext. A lost key ring forces password re-entry instead of sending with an empty password.
-- Outbound mail is queued, capped per workspace per day, and checked against a suppression list at both enqueue and send time. Hard bounces are suppressed automatically.
+- Mailbox hosts that resolve to loopback, private, link-local or other special-purpose addresses are refused unless `Email:AllowPrivateHosts=true`. The host is resolved once and the connection is dialled to that vetted address, so DNS rebinding cannot swap in an internal IP between the check and the connect. Connection checks return a generic error and log the detail server-side.
+- Outbound mail is queued, capped per workspace per day, and checked against a suppression list at both enqueue and send time. Rows are claimed atomically before sending; hard SMTP rejections fail immediately and add the recipient to the suppression list.
 - Records are soft-deleted, so exports and dashboards cannot resurrect removed data.
 
 ## License

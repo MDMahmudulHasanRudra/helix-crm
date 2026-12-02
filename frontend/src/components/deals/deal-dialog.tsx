@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate, useAccounts, useContacts, useCustomFields, usePipelines } from "@/lib/api";
@@ -61,8 +62,7 @@ export function DealDialog({
     [contacts, form.accountId],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${deal?.id ?? "new"}:${presetStageId ?? ""}:${presetPipelineId ?? ""}:${presetAccountId ?? ""}:${pipelines ? "ready" : ""}` : null, () => {
     const initialPipeline = deal?.pipelineId ?? presetPipelineId ?? pipelines?.find((item) => item.isDefault)?.id ?? pipelines?.[0]?.id ?? "";
     const initialPipelineStages = pipelines?.find((item) => item.id === initialPipeline)?.stages ?? [];
     const initialStage =
@@ -82,7 +82,7 @@ export function DealDialog({
       tags: deal?.tags?.join(", ") ?? "",
     });
     setCustomValues(Object.fromEntries((deal?.customFields ?? []).map((field) => [field.key, field.value ?? ""])));
-  }, [open, deal, presetStageId, presetPipelineId, presetAccountId, pipelines, me.user.id]);
+  });
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));

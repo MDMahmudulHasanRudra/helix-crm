@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useNow } from "@/lib/use-now";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -52,6 +53,7 @@ export default function TicketDetailPage() {
   const [internal, setInternal] = useState(false);
   const [sending, setSending] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const now = useNow();
 
   if (isLoading && !ticket) return <DetailSkeleton />;
 
@@ -129,9 +131,8 @@ export default function TicketDetailPage() {
   }
 
   const done = ticket.status === "Resolved" || ticket.status === "Closed";
-  const slaDiff = ticket.slaDueAt ? new Date(ticket.slaDueAt).getTime() - Date.now() : null;
+  const slaDiff = ticket.slaDueAt ? new Date(ticket.slaDueAt).getTime() - now : null;
   const breached = !done && (ticket.slaBreached || (slaDiff !== null && slaDiff < 0));
-  const ChannelIcon = channelIcon(ticket.channel);
 
   return (
     <div className="animate-in-fade">
@@ -148,7 +149,7 @@ export default function TicketDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-muted">
-            <ChannelIcon className="size-4" />
+            <ChannelIcon channel={ticket.channel} className="size-4" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -494,13 +495,8 @@ function DeliveryBadge({ status }: { status: string }) {
   return <Badge tone={tone} dot>{status}</Badge>;
 }
 
-function channelIcon(channel: string) {
-  switch (channel) {
-    case "Phone":
-      return Phone;
-    default:
-      return Mail;
-  }
+function ChannelIcon({ channel, className }: { channel: string; className?: string }) {
+  return channel === "Phone" ? <Phone className={className} /> : <Mail className={className} />;
 }
 
 function slaLabel(diff: number | null) {

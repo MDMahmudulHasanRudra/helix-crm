@@ -4,6 +4,7 @@ using HelixCrm.Api.Domain;
 using HelixCrm.Api.Features.Email;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HelixCrm.Tests;
@@ -16,6 +17,13 @@ public class EmailPipelineTests
         public Guid? UserId { get; } = userId;
         public string? UserName => "Test User";
         public string? Role => Roles.Admin;
+    }
+
+    private sealed class FakeHostGuard : EmailHostGuard
+    {
+        public FakeHostGuard() : base(new ConfigurationBuilder().Build(), NullLogger<EmailHostGuard>.Instance) { }
+
+        public override Task EnsureAllowedAsync(string? host, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class FakeTransport : IEmailTransport
@@ -42,6 +50,8 @@ public class EmailPipelineTests
         new(new DbContextOptionsBuilder<HelixDbContext>()
             .UseInMemoryDatabase(database)
             .Options, new FakeTenant(organizationId));
+
+    private static readonly FakeHostGuard GuardInstance = new();
 
     private static SecretProtector Protector() =>
         new(new EphemeralDataProtectionProvider());
@@ -162,7 +172,7 @@ public class EmailPipelineTests
         var (organization, _, contact, ticket) = await SeedAsync(db, organizationId);
         var outbox = new EmailOutbox(db);
         var transport = new FakeTransport();
-        var dispatch = new EmailDispatchService(db, Protector(), transport, NullLogger<EmailDispatchService>.Instance);
+        var dispatch = new EmailDispatchService(db, Protector(), transport, GuardInstance, NullLogger<EmailDispatchService>.Instance);
 
         var message = await outbox.EnqueueAsync(new NewEmail(
             contact.Email!, contact.FullName, ticket.Subject, "Body",
@@ -194,7 +204,7 @@ public class EmailPipelineTests
         var (organization, _, contact, ticket) = await SeedAsync(db, organizationId);
         var outbox = new EmailOutbox(db);
         var transport = new FakeTransport();
-        var dispatch = new EmailDispatchService(db, Protector(), transport, NullLogger<EmailDispatchService>.Instance);
+        var dispatch = new EmailDispatchService(db, Protector(), transport, GuardInstance, NullLogger<EmailDispatchService>.Instance);
 
         var suppressed = await outbox.EnqueueAsync(new NewEmail(
             contact.Email!, contact.FullName, "Suppressed", "Body",
@@ -250,7 +260,7 @@ public class EmailPipelineTests
         db.EmailMessages.Add(outbound);
         await db.SaveChangesAsync();
 
-        var service = new InboundEmailService(db, Protector(), new FakeTransport(),
+        var service = new InboundEmailService(db, Protector(), new FakeTransport(), GuardInstance,
             NullLogger<InboundEmailService>.Instance);
         var mail = new InboundMail(
             "<in-1@example.com>", "<out-1@acme.test>", "<out-1@acme.test>",
@@ -281,7 +291,7 @@ public class EmailPipelineTests
         var organizationId = Guid.NewGuid();
         await using var db = CreateContext(database, organizationId);
         var (_, account, _, ticket) = await SeedAsync(db, organizationId);
-        var service = new InboundEmailService(db, Protector(), new FakeTransport(),
+        var service = new InboundEmailService(db, Protector(), new FakeTransport(), GuardInstance,
             NullLogger<InboundEmailService>.Instance);
 
         var token = await service.IngestAsync(account, new InboundMail(

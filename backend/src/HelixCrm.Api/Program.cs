@@ -48,6 +48,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("HelixCrm");
 
 builder.Services.AddSingleton<SecretProtector>();
+builder.Services.AddSingleton<EmailHostGuard>();
 builder.Services.AddSingleton<IEmailTransport, MailKitEmailTransport>();
 builder.Services.AddScoped<EmailOutbox>();
 builder.Services.AddScoped<EmailDispatchService>();
@@ -143,7 +144,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = Math.Max(1, builder.Configuration.GetValue("Auth:LoginPermitsPerMinute", 10)),
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

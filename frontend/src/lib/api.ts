@@ -81,6 +81,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       // Clear the rejected cookie first; otherwise the proxy sees it and bounces /login back here forever.
       await fetch("/api/v1/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
       const next = `${window.location.pathname}${window.location.search}`;
+      // A full reload is intended: it drops every cached SWR entry from the expired session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = `/login?next=${encodeURIComponent(next)}`;
     }
     throw new ApiError("Session expired", 401);

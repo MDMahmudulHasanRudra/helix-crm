@@ -38,6 +38,7 @@ export default function QuotesPage() {
     }
     const dealId = params.get("dealId") ?? undefined;
     const accountId = params.get("accountId") ?? undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- URL params are only readable after hydration
     if (dealId) setPresetDealId(dealId);
     if (accountId) setPresetAccountId(accountId);
     if (params.get("new") === "1" || dealId || accountId) setDialogOpen(true);

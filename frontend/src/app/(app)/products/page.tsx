@@ -75,12 +75,15 @@ export default function ProductsPage() {
     {
       key: "actions",
       header: "",
-      width: "80px",
+      width: "110px",
       align: "right",
       render: (product) => (
         <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
           <IconButton size="icon-sm" variant="ghost" aria-label="Edit product" onClick={(event) => { event.stopPropagation(); setEditing(product); setDialogOpen(true); }}>
             <Pencil className="size-3.5" />
+          </IconButton>
+          <IconButton size="icon-sm" variant="ghost" aria-label={product.isActive ? "Deactivate product" : "Activate product"} onClick={(event) => { event.stopPropagation(); void toggleActive(product); }}>
+            <Power className="size-3.5" />
           </IconButton>
           <IconButton size="icon-sm" variant="ghost" aria-label="Delete product" onClick={(event) => { event.stopPropagation(); setDeleteTarget(product); }}>
             <Trash2 className="size-3.5" />

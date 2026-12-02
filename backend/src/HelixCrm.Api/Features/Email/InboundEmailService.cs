@@ -15,6 +15,7 @@ public class InboundEmailService(
     HelixDbContext db,
     SecretProtector secrets,
     IEmailTransport transport,
+    EmailHostGuard guard,
     ILogger<InboundEmailService> logger)
 {
     public async Task<int> PollAsync(CancellationToken ct = default)
@@ -28,6 +29,20 @@ public class InboundEmailService(
         foreach (var account in accounts)
         {
             ct.ThrowIfCancellationRequested();
+
+            // A blocked or unreachable mailbox must not stop the other mailboxes.
+            try
+            {
+                await guard.EnsureAllowedAsync(account.ImapHost, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                account.LastError = Trim(ex.Message);
+                logger.LogWarning("Skipping mailbox {AccountId}: IMAP host is not allowed. {Message}", account.Id, ex.Message);
+                await db.SaveChangesAsync(ct);
+                continue;
+            }
+
             var password = secrets.TryUnprotect(account.ImapPasswordCipher);
             if (!string.IsNullOrWhiteSpace(account.ImapUsername) && string.IsNullOrWhiteSpace(password))
             {

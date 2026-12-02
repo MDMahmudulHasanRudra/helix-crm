@@ -38,6 +38,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("tab") as TabValue | null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- URL params are only readable after hydration
     if (requested && TABS.some((item) => item.value === requested)) setTab(requested);
   }, []);
 

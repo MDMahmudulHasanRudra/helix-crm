@@ -13,6 +13,7 @@ public class EmailDispatchService(
     HelixDbContext db,
     SecretProtector secrets,
     IEmailTransport transport,
+    EmailHostGuard guard,
     ILogger<EmailDispatchService> logger)
 {
     private static readonly TimeSpan[] Backoff =
@@ -51,6 +52,10 @@ public class EmailDispatchService(
             ct.ThrowIfCancellationRequested();
             if (sentToday + sent >= limit) break;
 
+            // Claim before doing anything else. The read above is only a candidate list;
+            // without this conditional update two dispatchers can both send the same row.
+            if (!await TryClaimAsync(message, stale, ct)) continue;
+
             if (await IsSuppressedAsync(message.ToAddress, ct))
             {
                 message.Status = EmailStatus.Suppressed;
@@ -74,13 +79,11 @@ public class EmailDispatchService(
                 continue;
             }
 
-            message.Status = EmailStatus.Sending;
-            message.Attempts += 1;
-            message.NextAttemptAt = null;
-            await db.SaveChangesAsync(ct);
-
             try
             {
+                // Also gate the actual dial, not just the background poll, so a mailbox
+                // re-pointed at an internal address between claims still fails closed.
+                await guard.EnsureAllowedAsync(account.SmtpHost, ct);
                 await transport.SendAsync(account, password, new OutboundMail(
                     message.FromAddress, message.FromName, message.ToAddress, message.ToName,
                     message.Cc, message.Bcc, message.Subject, message.TextBody, message.HtmlBody,
@@ -107,6 +110,12 @@ public class EmailDispatchService(
                 message.FailureReason = Trim($"{ex.StatusCode}: {ex.ResponseText}");
                 logger.LogWarning("Permanent SMTP failure for message {MessageId}: {Reason}", message.Id, message.FailureReason);
             }
+            catch (EmailHostBlockedException ex)
+            {
+                message.Status = EmailStatus.Failed;
+                message.FailureReason = ex.Message;
+                logger.LogWarning("Blocked sending message {MessageId}: {Host}.", message.Id, account.SmtpHost);
+            }
             catch (Exception ex)
             {
                 ScheduleRetry(message, ex);
@@ -116,6 +125,41 @@ public class EmailDispatchService(
         }
 
         return sent;
+    }
+
+    private async Task<bool> TryClaimAsync(EmailMessage message, DateTime stale, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+
+        if (db.Database.IsRelational())
+        {
+            // Exactly one dispatcher can move a row out of Queued (or a stale Sending)
+            // here. The reload pulls back the new Attempts and UpdatedAt.
+            var claimed = await db.EmailMessages
+                .Where(m => m.Id == message.Id
+                    && (m.Status == EmailStatus.Queued
+                        || (m.Status == EmailStatus.Sending && m.UpdatedAt < stale)))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(m => m.Status, EmailStatus.Sending)
+                    .SetProperty(m => m.Attempts, m => m.Attempts + 1)
+                    .SetProperty(m => m.NextAttemptAt, (DateTime?)null)
+                    .SetProperty(m => m.UpdatedAt, now), ct);
+
+            if (claimed == 0) return false;
+            await db.Entry(message).ReloadAsync(ct);
+            return true;
+        }
+
+        // The in-memory provider has no ExecuteUpdate, so tests keep the simple guard.
+        if (message.Status != EmailStatus.Queued
+            && !(message.Status == EmailStatus.Sending && message.UpdatedAt < stale)) return false;
+
+        message.Status = EmailStatus.Sending;
+        message.Attempts += 1;
+        message.NextAttemptAt = null;
+        message.UpdatedAt = now;
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     private void ScheduleRetry(EmailMessage message, Exception ex)

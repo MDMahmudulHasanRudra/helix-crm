@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -67,8 +68,7 @@ export function QuoteDialog({
     [deals, form.accountId],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${quote?.id ?? "new"}:${presetDealId ?? ""}:${presetAccountId ?? ""}` : null, () => {
     const today = new Date();
     const expiry = new Date(today.getTime() + 30 * 86_400_000);
     setForm({
@@ -95,7 +95,7 @@ export function QuoteDialog({
           }))
         : [blankLine()],
     );
-  }, [open, quote, presetDealId, presetAccountId, me.user.id]);
+  });
 
   const totals = useMemo(() => {
     const subtotal = lines.reduce((acc, line) => {

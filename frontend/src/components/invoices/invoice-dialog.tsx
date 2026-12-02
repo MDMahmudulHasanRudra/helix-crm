@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -69,8 +70,7 @@ export function InvoiceDialog({
     [deals, form.accountId],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${invoice?.id ?? "new"}:${presetDealId ?? ""}:${presetAccountId ?? ""}` : null, () => {
     const today = new Date();
     const due = new Date(today.getTime() + 30 * 86_400_000);
     setForm({
@@ -98,7 +98,7 @@ export function InvoiceDialog({
           }))
         : [blankLine()],
     );
-  }, [open, invoice, presetDealId, presetAccountId, me.user.id]);
+  });
 
   const totals = useMemo(() => {
     const subtotal = lines.reduce((sum, line) => {
@@ -293,7 +293,7 @@ export function InvoiceDialog({
               </div>
 
               <div className="space-y-2 rounded-lg border border-border bg-surface-2/30 p-2.5">
-                {lines.map((line, index) => (
+                {lines.map((line) => (
                   <div key={line.key} className="grid grid-cols-12 items-center gap-2">
                     <div className="col-span-3">
                       <NativeSelect

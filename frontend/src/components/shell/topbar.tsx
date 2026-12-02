@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import {
   Bell,
   Building2,

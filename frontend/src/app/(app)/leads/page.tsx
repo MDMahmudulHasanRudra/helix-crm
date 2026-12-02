@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { download, mutate, useLeads } from "@/lib/api";
 import { useWorkspace } from "@/components/shell/workspace-provider";
-import { cn, formatDate, money } from "@/lib/utils";
+import { formatDate, money } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/layout";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, SearchInput } from "@/components/ui/fields";

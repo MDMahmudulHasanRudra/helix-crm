@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -38,8 +39,7 @@ export function ConvertLeadDialog({
 
   const pipeline = pipelines?.find((item) => item.id === pipelineId) ?? pipelines?.[0];
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${lead.id}:${pipelines ? "ready" : ""}` : null, () => {
     setAccountId("");
     setCreateDeal(true);
     setDealName(lead.company ? `${lead.company} — New opportunity` : `${lead.fullName} — New opportunity`);
@@ -47,7 +47,7 @@ export function ConvertLeadDialog({
     setPipelineId(pipelines?.[0]?.id ?? "");
     setStageId("");
     setOwnerId(lead.ownerId ?? me.user.id);
-  }, [open, lead, pipelines, me.user.id]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { MessageSquareQuote, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -140,15 +141,14 @@ function ResponseDialog({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ title: "", shortcut: "", category: "General", content: "" });
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? (item?.id ?? "new") : null, () => {
     setForm({
       title: item?.title ?? "",
       shortcut: item?.shortcut ?? "",
       category: item?.category ?? "General",
       content: item?.content ?? "",
     });
-  }, [open, item]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

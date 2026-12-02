@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { ArrowDown, ArrowUp, CircleDollarSign, GitBranch, MoreHorizontal, Pencil, Plus, Trash2, Trophy, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
@@ -287,15 +288,14 @@ function StageDialog({
   });
 
   // Reset when the dialog opens for a different stage.
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${stage?.id ?? "new"}:${pipelineId ?? ""}` : null, () => {
     setForm({
       name: stage?.name ?? "",
       probability: String(stage?.probability ?? 20),
       color: stage?.color ?? "#6366f1",
       outcome: stage?.isWon ? "won" : stage?.isLost ? "lost" : "open",
     });
-  }, [open, stage, pipelineId]);
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

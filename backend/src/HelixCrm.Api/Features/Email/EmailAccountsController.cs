@@ -29,7 +29,7 @@ public class EmailAccountsController(
     }
 
     [HttpPost]
-    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<EmailAccountDto>> Create(EmailAccountRequest request)
     {
         var from = EmailAddresses.Normalize(request.FromAddress)
@@ -53,7 +53,7 @@ public class EmailAccountsController(
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<EmailAccountDto>> Update(Guid id, EmailAccountRequest request)
     {
         var account = await db.EmailAccounts.FirstOrDefaultAsync(a => a.Id == id)
@@ -66,7 +66,23 @@ public class EmailAccountsController(
         var smtpHost = request.SmtpHost is null ? account.SmtpHost : request.SmtpHost.Clean(200);
         if (smtpHost.Length == 0) throw new ApiException(400, "SMTP host is required.");
 
-        var connectionChanged = smtpHost != account.SmtpHost || from != account.FromAddress;
+        // Changing the destination must never carry the old secret along. Otherwise an
+        // Admin could point the mailbox at a server they control, click Test, and receive
+        // the stored password.
+        var smtpTargetChanged = smtpHost != account.SmtpHost
+            || (request.SmtpPort is > 0 and <= 65535 && request.SmtpPort != account.SmtpPort)
+            || (request.SmtpUsername is not null && request.SmtpUsername.Clean(254) != account.SmtpUsername);
+        var imapHost = request.ImapHost is null ? account.ImapHost : request.ImapHost.Clean(200);
+        var imapTargetChanged = imapHost != account.ImapHost
+            || (request.ImapPort is > 0 and <= 65535 && request.ImapPort != account.ImapPort)
+            || (request.ImapUsername is not null && request.ImapUsername.Clean(254) != account.ImapUsername);
+
+        if (smtpTargetChanged && string.IsNullOrWhiteSpace(request.SmtpPassword))
+            account.SmtpPasswordCipher = string.Empty;
+        if (imapTargetChanged && string.IsNullOrWhiteSpace(request.ImapPassword))
+            account.ImapPasswordCipher = string.Empty;
+
+        var connectionChanged = smtpTargetChanged || imapTargetChanged || from != account.FromAddress;
         Apply(account, request, from, smtpHost);
 
         if (request.IsDefault == true)
@@ -107,7 +123,7 @@ public class EmailAccountsController(
     }
 
     [HttpPost("{id:guid}/test")]
-    [Authorize(Roles = $"{Roles.Admin},{Roles.Manager}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<TestResultDto>> Test(Guid id)
     {
         var account = await db.EmailAccounts.FirstOrDefaultAsync(a => a.Id == id)

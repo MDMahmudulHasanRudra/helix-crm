@@ -28,6 +28,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with the class set by the pre-hydration theme script
     setThemeState(isDark ? "dark" : "light");
   }, []);
 

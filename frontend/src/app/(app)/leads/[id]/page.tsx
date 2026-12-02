@@ -80,6 +80,7 @@ export default function LeadDetailPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("convert") === "1" && lead && lead.status !== "Converted") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- URL params are only readable after hydration
       setConvertOpen(true);
     }
   }, [lead]);

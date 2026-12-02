@@ -37,6 +37,7 @@ services:
       Email__InboundEnabled: ${EMAIL_INBOUND_ENABLED:-true}
       Email__DispatchIntervalSeconds: ${EMAIL_DISPATCH_INTERVAL_SECONDS:-15}
       Email__InboundIntervalMinutes: ${EMAIL_INBOUND_INTERVAL_MINUTES:-2}
+      Email__AllowPrivateHosts: ${EMAIL_ALLOW_PRIVATE_HOSTS:-false}
     ports:
       - "${API_PORT:-5080}:8080"
     volumes:

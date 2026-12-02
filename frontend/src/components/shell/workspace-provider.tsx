@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
-import { api, mutate as apiMutate, useMe, useUsers } from "@/lib/api";
+import { api, useMe, useUsers } from "@/lib/api";
 import type { Me, User } from "@/lib/types";
 import { Skeleton } from "@/components/ui/primitives";
 

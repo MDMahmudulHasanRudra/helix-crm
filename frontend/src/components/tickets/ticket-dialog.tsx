@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
 import { mutate, useAccounts, useContacts } from "@/lib/api";
@@ -47,8 +48,7 @@ export function TicketDialog({
     [contacts, form.accountId],
   );
 
-  useEffect(() => {
-    if (!open) return;
+  useResetOn(open ? `${ticket?.id ?? "new"}:${presetAccountId ?? ""}` : null, () => {
     setForm({
       subject: ticket?.subject ?? "",
       description: ticket?.description ?? "",
@@ -61,7 +61,7 @@ export function TicketDialog({
       slaDueAt: ticket?.slaDueAt ? toLocalInput(ticket.slaDueAt) : "",
       tags: ticket?.tags?.join(", ") ?? "",
     });
-  }, [open, ticket, presetAccountId]);
+  });
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
