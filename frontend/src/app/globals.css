@@ -29,6 +29,11 @@
   --shadow-color: 220 12% 20%;
   --radius: 0.625rem;
 
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
   --sidebar: #fbfbfc;
   --sidebar-active: #efeff5;
   --topbar: rgba(255, 255, 255, 0.82);
@@ -65,6 +70,96 @@
   --topbar: rgba(12, 12, 15, 0.8);
 }
 
+:root[data-accent="violet"] {
+  --brand: #5b5bd6;
+  --brand-hover: #4b4bc4;
+  --brand-soft: #eeeefc;
+  --brand-foreground: #ffffff;
+  --ring: #5b5bd6;
+}
+.dark[data-accent="violet"] {
+  --brand: #7c7cf0;
+  --brand-hover: #8b8bf5;
+  --brand-soft: #1e1e33;
+  --brand-foreground: #0b0b12;
+  --ring: #7c7cf0;
+}
+
+:root[data-accent="ocean"] {
+  --brand: #0b7ec4;
+  --brand-hover: #0a6ea9;
+  --brand-soft: #e7f3fb;
+  --brand-foreground: #ffffff;
+  --ring: #0b7ec4;
+}
+.dark[data-accent="ocean"] {
+  --brand: #56b6f0;
+  --brand-hover: #7cc6f5;
+  --brand-soft: #0e1e2a;
+  --brand-foreground: #08131c;
+  --ring: #56b6f0;
+}
+
+:root[data-accent="emerald"] {
+  --brand: #0f9f6e;
+  --brand-hover: #0c8760;
+  --brand-soft: #e6f7f1;
+  --brand-foreground: #04231a;
+  --ring: #0f9f6e;
+}
+.dark[data-accent="emerald"] {
+  --brand: #38d39f;
+  --brand-hover: #5fdcb2;
+  --brand-soft: #10251f;
+  --brand-foreground: #04231a;
+  --ring: #38d39f;
+}
+
+:root[data-accent="amber"] {
+  --brand: #b45309;
+  --brand-hover: #994607;
+  --brand-soft: #fdf4e3;
+  --brand-foreground: #ffffff;
+  --ring: #b45309;
+}
+.dark[data-accent="amber"] {
+  --brand: #f0b443;
+  --brand-hover: #f4c264;
+  --brand-soft: #241d0e;
+  --brand-foreground: #241802;
+  --ring: #f0b443;
+}
+
+:root[data-accent="rose"] {
+  --brand: #be123c;
+  --brand-hover: #a30f33;
+  --brand-soft: #fdecec;
+  --brand-foreground: #ffffff;
+  --ring: #be123c;
+}
+.dark[data-accent="rose"] {
+  --brand: #f26a70;
+  --brand-hover: #f58489;
+  --brand-soft: #2a1416;
+  --brand-foreground: #2a1416;
+  --ring: #f26a70;
+}
+
+:root[data-accent="slate"] {
+  --brand: #475569;
+  --brand-hover: #3c4757;
+  --brand-soft: #eef1f5;
+  --brand-foreground: #ffffff;
+  --ring: #475569;
+}
+.dark[data-accent="slate"] {
+  --brand: #94a3b8;
+  --brand-hover: #a9b6c9;
+  --brand-soft: #1a202b;
+  --brand-foreground: #0f172a;
+  --ring: #94a3b8;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -93,6 +188,12 @@
   --color-sidebar-active: var(--sidebar-active);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.3125rem;
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 0.25rem);
   --radius-2xl: calc(var(--radius) + 0.5rem);
@@ -172,13 +273,13 @@
     text-wrap: balance;
   }
   .animate-in-up {
-    animation: in-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: in-up var(--motion-slow) var(--ease-standard) both;
   }
   .animate-in-fade {
-    animation: in-fade 0.2s ease-out both;
+    animation: in-fade var(--motion-base) var(--ease-standard) both;
   }
   .animate-slide-right {
-    animation: slide-right 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: slide-right var(--motion-slow) var(--ease-standard) both;
   }
   .shimmer {
     background: linear-gradient(

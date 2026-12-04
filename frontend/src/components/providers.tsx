@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { SWRConfig } from "swr";
 import { Toaster } from "sonner";
 import { fetcher } from "@/lib/api";
+import { DEFAULT_ACCENT } from "@/lib/accents";
 
 type Theme = "light" | "dark";
 
@@ -11,12 +12,16 @@ interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  accent: string;
+  setAccent: (accent: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
+  accent: DEFAULT_ACCENT,
+  setAccent: () => {},
 });
 
 export function useTheme() {
@@ -25,11 +30,17 @@ export function useTheme() {
 
 function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
+  const [accent, setAccentState] = useState(DEFAULT_ACCENT);
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with the class set by the pre-hydration theme script
     setThemeState(isDark ? "dark" : "light");
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with the attribute set by the pre-hydration theme script
+    setAccentState(document.documentElement.dataset.accent ?? DEFAULT_ACCENT);
   }, []);
 
   const setTheme = useCallback((next: Theme) => {
@@ -42,7 +53,16 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme(theme === "dark" ? "light" : "dark");
   }, [theme, setTheme]);
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const setAccent = useCallback((next: string) => {
+    setAccentState(next);
+    document.documentElement.dataset.accent = next;
+    localStorage.setItem("helix-accent", next);
+  }, []);
+
+  const value = useMemo(
+    () => ({ theme, setTheme, toggleTheme, accent, setAccent }),
+    [theme, setTheme, toggleTheme, accent, setAccent],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

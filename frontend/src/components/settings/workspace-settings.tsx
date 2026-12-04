@@ -7,6 +7,7 @@ import { Building2, Globe2, Image as ImageIcon, Moon, Palette, Sun } from "lucid
 import { mutate } from "@/lib/api";
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { useTheme } from "@/components/providers";
+import { ACCENTS } from "@/lib/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/primitives";
 import { Field, Input, NativeSelect } from "@/components/ui/fields";
@@ -142,7 +143,7 @@ export function WorkspaceSettings() {
 }
 
 export function AppearanceSettings() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   return (
     <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
@@ -177,6 +178,37 @@ export function AppearanceSettings() {
               <p className="mt-1 text-[11px] leading-relaxed text-muted">{option.description}</p>
             </button>
           ))}
+        </div>
+        <div className="border-t border-border px-4 py-4">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <div className="text-[12.5px] font-medium text-foreground">Accent</div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Applies to buttons, active states and focus rings.</p>
+            </div>
+            <span className="text-[11px] font-medium text-muted">
+              {ACCENTS.find((option) => option.id === accent)?.label ?? "Helix Violet"}
+            </span>
+          </div>
+          <div role="group" aria-label="Accent colour" className="flex flex-wrap items-center gap-2.5">
+            {ACCENTS.map((option) => {
+              const active = option.id === accent;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-label={option.label}
+                  aria-pressed={active}
+                  title={option.label}
+                  onClick={() => setAccent(option.id)}
+                  style={{ background: option.brand }}
+                  className={cn(
+                    "size-7 rounded-full ring-offset-2 ring-offset-surface transition-shadow",
+                    active ? "ring-2 ring-foreground/50" : "ring-1 ring-border hover:ring-border-strong",
+                  )}
+                />
+              );
+            })}
+          </div>
         </div>
       </Card>
 

@@ -35,6 +35,8 @@ const themeScript = `
     var stored = localStorage.getItem('helix-theme');
     var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (dark) document.documentElement.classList.add('dark');
+    var accent = localStorage.getItem('helix-accent') || 'violet';
+    document.documentElement.dataset.accent = accent;
   } catch (e) {}
 })();
 `;
