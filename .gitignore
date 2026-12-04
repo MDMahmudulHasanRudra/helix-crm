@@ -36,3 +36,6 @@ Thumbs.db
 # test output
 coverage/
 TestResults/
+
+# agent planning scratch
+.superpowers/
