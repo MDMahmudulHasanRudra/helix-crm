@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { currencySymbol, DEFAULT_CURRENCY } from "./currency";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -15,31 +16,26 @@ export function initials(name?: string | null) {
     .join("");
 }
 
-const currencySymbols: Record<string, string> = {
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  CAD: "CA$",
-  AUD: "A$",
-  INR: "₹",
-  JPY: "¥",
-};
-
-export function money(value?: number | null, currency = "USD", opts?: { compact?: boolean; decimals?: boolean }) {
+export function money(
+  value?: number | null,
+  currency = DEFAULT_CURRENCY,
+  opts?: { compact?: boolean; decimals?: boolean },
+) {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  const symbol = currencySymbol(currency);
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
   if (opts?.compact) {
-    const abs = Math.abs(value);
-    const sign = value < 0 ? "-" : "";
-    const symbol = currencySymbols[currency] ?? `${currency} `;
     if (abs >= 1_000_000) return `${sign}${symbol}${trim(abs / 1_000_000)}M`;
     if (abs >= 1_000) return `${sign}${symbol}${trim(abs / 1_000)}k`;
     return `${sign}${symbol}${trim(abs)}`;
   }
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: opts?.decimals ? 2 : 0,
-  }).format(value);
+  const digits = opts?.decimals ? 2 : 0;
+  const formatted = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(abs);
+  return `${sign}${symbol}${formatted}`;
 }
 
 function trim(value: number) {
