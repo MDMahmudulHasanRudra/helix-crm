@@ -31,7 +31,10 @@ public class OrganizationController(HelixDbContext db) : ControllerBase
         if (name.Length == 0) throw new ApiException(400, "Workspace name is required.");
 
         organization.Name = name;
-        organization.Currency = request.Currency.Clean(8) is { Length: > 0 } c ? c : organization.Currency;
+        var currency = request.Currency.Clean(8) is { Length: > 0 } c ? c.ToUpperInvariant() : organization.Currency;
+        if (!CurrencyCatalog.IsSupported(currency))
+            throw new ApiException(400, "Unsupported currency.");
+        organization.Currency = currency;
         organization.TimeZone = request.TimeZone.Clean(60) is { Length: > 0 } tz ? tz : organization.TimeZone;
         organization.LogoUrl = request.LogoUrl.Clean(300);
         await db.SaveChangesAsync();

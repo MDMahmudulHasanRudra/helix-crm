@@ -41,7 +41,7 @@ public static class DbSeeder
         {
             Name = "Northstar Labs",
             Slug = "northstar-labs",
-            Currency = "USD",
+            Currency = CurrencyCatalog.Default,
             TimeZone = "America/Los_Angeles",
             CreatedAt = now.AddMonths(-14),
             AutonomousEnabled = true,

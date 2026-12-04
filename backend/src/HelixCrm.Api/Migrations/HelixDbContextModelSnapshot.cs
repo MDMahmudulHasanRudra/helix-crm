@@ -1555,7 +1555,10 @@ namespace HelixCrm.Api.Migrations
 
                     b.Property<string>("Currency")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("BDT");
 
                     b.Property<int>("DataFreshnessDays")
                         .HasColumnType("integer");
