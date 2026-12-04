@@ -45,6 +45,11 @@ public class OrganizationCurrencyIntegrationTests(HelixApiFixture fixture)
                 logoUrl = (string?)null,
             });
             Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+            var after = await client.GetAsync("/api/v1/organization");
+            after.EnsureSuccessStatusCode();
+            var afterBody = await after.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("USD", afterBody.GetProperty("currency").GetString());
         }
         finally
         {
