@@ -28,6 +28,7 @@ import type {
   LeadDetail,
   LeadListItem,
   Me,
+  ModulesResponse,
   NotificationFeed,
   Organization,
   Paged,
@@ -114,6 +115,10 @@ function useResource<T>(path: string | null, config?: SWRConfiguration<T>) {
 
 export function useMe() {
   return useResource<Me>("/auth/me");
+}
+
+export function useModules() {
+  return useResource<ModulesResponse>("/modules");
 }
 
 export function useDashboard() {
