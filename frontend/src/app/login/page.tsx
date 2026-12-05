@@ -93,7 +93,7 @@ function LoginForm() {
 
           <div className="mt-8 grid max-w-[420px] grid-cols-3 gap-2.5">
             {[
-              { value: "$2.1M", label: "Open pipeline" },
+              { value: "৳2.1M", label: "Open pipeline" },
               { value: "75%", label: "Win rate" },
               { value: "12", label: "Active accounts" },
             ].map((stat) => (

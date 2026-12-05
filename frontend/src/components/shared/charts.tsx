@@ -1,11 +1,12 @@
 "use client";
 
 import { useId } from "react";
+import { useMoney } from "@/lib/money";
 import { cn, money } from "@/lib/utils";
 
 export function AreaChart({
   data,
-  currency = "USD",
+  currency,
   height = 186,
   color = "var(--brand)",
   labels = true,
@@ -16,6 +17,8 @@ export function AreaChart({
   color?: string;
   labels?: boolean;
 }) {
+  const { currency: workspaceCurrency } = useMoney();
+  const activeCurrency = currency ?? workspaceCurrency;
   const gradientId = useId().replace(/:/g, "");
   const width = 640;
   const padX = 14;
@@ -81,7 +84,7 @@ export function AreaChart({
               className="opacity-0 transition-opacity group-hover:opacity-100"
             />
             <circle cx={point.x} cy={point.y} r="2.2" fill={color} />
-            <title>{`${point.label}: ${money(point.value, currency)}`}</title>
+            <title>{`${point.label}: ${money(point.value, activeCurrency)}`}</title>
           </g>
         ))}
         {labels
@@ -105,7 +108,7 @@ export function AreaChart({
 
 export function BarChart({
   data,
-  currency = "USD",
+  currency,
   height = 200,
   color = "var(--brand)",
 }: {
@@ -114,6 +117,8 @@ export function BarChart({
   height?: number;
   color?: string;
 }) {
+  const { currency: workspaceCurrency } = useMoney();
+  const activeCurrency = currency ?? workspaceCurrency;
   const max = Math.max(1, ...data.map((item) => Math.max(item.value, item.secondary ?? 0)));
   return (
     <div className="flex w-full items-end gap-2" style={{ height }}>
@@ -124,7 +129,7 @@ export function BarChart({
               <div
                 className="w-1/2 rounded-t-[3px] bg-surface-3 transition-colors group-hover:bg-border-strong"
                 style={{ height: `${Math.max(2, (item.secondary / max) * 100)}%` }}
-                title={`${item.label} created: ${money(item.secondary, currency)}`}
+                title={`${item.label} created: ${money(item.secondary, activeCurrency)}`}
               />
             ) : null}
             <div
@@ -133,7 +138,7 @@ export function BarChart({
                 height: `${Math.max(2, (item.value / max) * 100)}%`,
                 backgroundColor: item.color ?? color,
               }}
-              title={`${item.label}: ${money(item.value, currency)}`}
+              title={`${item.label}: ${money(item.value, activeCurrency)}`}
             />
           </div>
           <span className="w-full truncate text-center text-[9.5px] text-faint">{item.label}</span>
@@ -219,13 +224,15 @@ export function DonutChart({
 
 export function StageBars({
   data,
-  currency = "USD",
+  currency,
   className,
 }: {
   data: { id: string; name: string; color: string; count: number; value: number; probability?: number }[];
   currency?: string;
   className?: string;
 }) {
+  const { currency: workspaceCurrency } = useMoney();
+  const activeCurrency = currency ?? workspaceCurrency;
   const max = Math.max(1, ...data.map((item) => item.value));
   return (
     <div className={cn("space-y-2.5", className)}>
@@ -237,7 +244,7 @@ export function StageBars({
               <span className="truncate text-foreground">{stage.name}</span>
               <span className="shrink-0 text-faint">{stage.count}</span>
             </span>
-            <span className="shrink-0 tabular-nums font-medium text-foreground">{money(stage.value, currency, { compact: true })}</span>
+            <span className="shrink-0 tabular-nums font-medium text-foreground">{money(stage.value, activeCurrency, { compact: true })}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
             <div
