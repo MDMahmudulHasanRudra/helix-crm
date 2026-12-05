@@ -22,6 +22,7 @@ import type {
   EmailMessage,
   EmailStatusSummary,
   EmailSuppression,
+  HostSignIn,
   InvoiceDetail,
   InvoiceListItem,
   InvoiceSummary,
@@ -104,6 +105,24 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   return payload as T;
+}
+
+/** Presents the host platform's one-time code. A sign-in code starts the session; a link code asks to link first. */
+export function redeemHostCode(code: string) {
+  return api<HostSignIn>("/integrations/sso/exchange", {
+    method: "POST",
+    body: { code },
+    redirectOnUnauthorized: false,
+  });
+}
+
+/** Completes a link once the person has signed in to the CRM themselves. */
+export function linkHostCode(code: string) {
+  return api<HostSignIn>("/integrations/sso/link", {
+    method: "POST",
+    body: { code },
+    redirectOnUnauthorized: false,
+  });
 }
 
 export const fetcher = <T,>(path: string) => api<T>(path);

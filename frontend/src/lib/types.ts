@@ -28,6 +28,17 @@ export interface Me {
   organization: Organization;
 }
 
+/** What the host platform's single sign-in landing page learns from presenting its one-time code. */
+export interface HostSignIn {
+  signedIn: boolean;
+  linkRequired: boolean;
+  returnPath: string;
+  hostName?: string | null;
+  displayName?: string | null;
+  workspaceName?: string | null;
+  me?: Me | null;
+}
+
 export interface Paged<T> {
   items: T[];
   total: number;

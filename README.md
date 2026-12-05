@@ -27,12 +27,13 @@ See [docs/features.md](docs/features.md) for the full feature matrix and [docs/r
 
 ```bash
 cp .env.example .env
-# Required: paste a unique 32+ character secret, e.g. the output of:
-openssl rand -hex 32
+# Required in .env: JWT_KEY (a unique 32+ character secret) and POSTGRES_PASSWORD (12+ characters), e.g.
+openssl rand -hex 32   # JWT_KEY
+openssl rand -hex 24   # POSTGRES_PASSWORD
 docker compose up --build
 ```
 
-The API refuses to start in Production when `JWT_KEY` is missing, shorter than 32 characters, or still set to a sample value from this repository.
+The API refuses to start in Production when `JWT_KEY` is missing, shorter than 32 characters, or still set to a sample value from this repository, and when the database password is missing, shorter than 12 characters, or the old sample value. Compose itself will not start without `POSTGRES_PASSWORD`.
 
 | Service | URL |
 | --- | --- |
@@ -42,6 +43,13 @@ The API refuses to start in Production when `JWT_KEY` is missing, shorter than 3
 | PostgreSQL | `localhost:5433` (database `helix_crm`, user `helix`) |
 
 The API applies migrations and seeds the **Northstar Labs** demo workspace on first start.
+
+### Connecting to Chithii
+
+Helix can be connected to the Chithii platform the same way the Commerce app is: signed provisioning, a read-only
+contact/deal/activity API and single sign-in. See [docs/CHITHII_INTEGRATION.md](docs/CHITHII_INTEGRATION.md) for the contract and
+`docker-compose.server.yml` + `.env.server.example` + `deploy/` for the `crm.chithii.com` deployment. It is off until
+`HOST_PROVISIONING_SECRET` is set.
 
 ### Demo accounts
 
@@ -58,7 +66,7 @@ The API applies migrations and seeds the **Northstar Labs** demo workspace on fi
 Prerequisites: .NET SDK 10, Node.js 22+, Docker (for PostgreSQL).
 
 ```bash
-# 1. Database
+# 1. Database (.env needs POSTGRES_PASSWORD=helix_dev_password here, to match appsettings.json)
 docker compose up -d db
 
 # 2. API — http://localhost:5080
@@ -76,7 +84,7 @@ The frontend proxies `/api/v1/*` to `http://localhost:5080` (override with `API_
 
 ```bash
 dotnet build backend/src/HelixCrm.Api          # compile the API
-dotnet test backend/tests/HelixCrm.Tests       # unit tests (111)
+dotnet test backend/tests/HelixCrm.Tests       # unit tests (178)
 dotnet ef migrations add <Name> --project backend/src/HelixCrm.Api
 powershell -File scripts/smoke.ps1             # full API smoke test (auth, CRUD, exports, autonomous)
 cd frontend && npm run build                   # production build

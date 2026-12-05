@@ -45,6 +45,11 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
     public DbSet<FieldPermission> FieldPermissions => Set<FieldPermission>();
     public DbSet<UserInvitation> UserInvitations => Set<UserInvitation>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<HostConnection> HostConnections => Set<HostConnection>();
+    public DbSet<IntegrationApiKey> IntegrationApiKeys => Set<IntegrationApiKey>();
+    public DbSet<HostIdentityLink> HostIdentityLinks => Set<HostIdentityLink>();
+    public DbSet<HostLaunchCode> HostLaunchCodes => Set<HostLaunchCode>();
+    public DbSet<HostRequestReplay> HostRequestReplays => Set<HostRequestReplay>();
 
     /// <summary>
     /// Resolves the workspace for the current request or background scope.
@@ -421,6 +426,59 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
             e.HasIndex(x => new { x.OrganizationId, x.Email });
             e.HasIndex(x => x.TokenHash).IsUnique();
             e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
+        });
+
+        // Host platform integration. Not tenant-filtered: every query names its organization.
+        b.Entity<HostConnection>(e =>
+        {
+            e.Property(x => x.HostPlatform).HasMaxLength(80);
+            e.Property(x => x.HostCustomerId).HasMaxLength(200);
+            e.Property(x => x.HostProjectId).HasMaxLength(200);
+            e.Property(x => x.ExternalWorkspaceReference).HasMaxLength(200);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.ApiContractVersion).HasMaxLength(20);
+            e.Property(x => x.LastError).HasMaxLength(500);
+            e.HasIndex(x => new { x.HostPlatform, x.HostCustomerId, x.HostProjectId }).IsUnique();
+            e.HasIndex(x => x.OrganizationId).IsUnique();
+            e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<IntegrationApiKey>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.KeyHash).HasMaxLength(64);
+            e.Property(x => x.KeyPrefix).HasMaxLength(16);
+            e.Property(x => x.Scopes).HasMaxLength(400);
+            e.HasIndex(x => x.KeyHash).IsUnique();
+            e.HasIndex(x => x.OrganizationId);
+            e.HasOne<HostConnection>().WithMany().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<HostIdentityLink>(e =>
+        {
+            e.Property(x => x.Subject).HasMaxLength(128);
+            e.HasIndex(x => new { x.ConnectionId, x.Subject }).IsUnique();
+            e.HasIndex(x => new { x.ConnectionId, x.UserId }).IsUnique();
+            e.HasOne<HostConnection>().WithMany().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<HostLaunchCode>(e =>
+        {
+            e.Property(x => x.CodeHash).HasMaxLength(64);
+            e.Property(x => x.Kind).HasMaxLength(10);
+            e.Property(x => x.Subject).HasMaxLength(128);
+            e.Property(x => x.DisplayName).HasMaxLength(120);
+            e.Property(x => x.ReturnPath).HasMaxLength(300);
+            e.HasIndex(x => x.CodeHash).IsUnique();
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasOne<HostConnection>().WithMany().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<HostRequestReplay>(e =>
+        {
+            e.HasKey(x => x.SignatureHash);
+            e.Property(x => x.SignatureHash).HasMaxLength(64);
+            e.HasIndex(x => x.SeenAt);
         });
 
         b.Entity<Attachment>(e =>

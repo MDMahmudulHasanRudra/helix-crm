@@ -21,17 +21,7 @@ public class AuthController(HelixDbContext db, TokenService tokens, IConfigurati
     public record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
     public record UpdateProfileRequest(string? FirstName, string? LastName, string? Title, string? Phone);
 
-    private void SetAuthCookie(string token, DateTime expires)
-    {
-        Response.Cookies.Append(AuthConstants.CookieName, token, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = Request.IsHttps || configuration.GetValue("Cookie:Secure", false),
-            SameSite = SameSiteMode.Lax,
-            Path = "/",
-            Expires = expires
-        });
-    }
+    private void SetAuthCookie(string token, DateTime expires) => AuthCookie.Append(HttpContext, configuration, token, expires);
 
     [HttpPost("login")]
     [AllowAnonymous]

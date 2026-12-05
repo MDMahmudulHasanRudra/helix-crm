@@ -15,7 +15,12 @@ public static class DbInitializer
                 using var scope = services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<HelixDbContext>();
                 await db.Database.MigrateAsync();
-                await DbSeeder.SeedAsync(db, logger);
+                // The Northstar Labs demo workspace has publicly known passwords. A real deployment, where
+                // workspaces arrive by provisioning, switches it off with Seed__DemoWorkspace=false.
+                if (configuration.GetValue("Seed:DemoWorkspace", true))
+                    await DbSeeder.SeedAsync(db, logger);
+                else
+                    logger.LogInformation("Demo workspace seeding is disabled (Seed:DemoWorkspace=false).");
                 return;
             }
             catch (Exception ex) when (attempt < 15)
