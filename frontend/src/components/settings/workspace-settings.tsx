@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { Building2, Globe2, Image as ImageIcon, Moon, Palette, Sun } from "lucide-react";
 import { mutate } from "@/lib/api";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { useTheme } from "@/components/providers";
 import { ACCENTS } from "@/lib/accents";
@@ -14,7 +15,6 @@ import { Field, Input, NativeSelect } from "@/components/ui/fields";
 import { DetailField } from "@/components/ui/layout";
 import { cn } from "@/lib/utils";
 
-const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "INR", "JPY"];
 const TIMEZONES = [
   "UTC",
   "America/New_York",
@@ -40,7 +40,17 @@ export function WorkspaceSettings() {
   const { me, refresh } = useWorkspace();
   const isAdmin = me.user.role === "Admin";
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: "", currency: "USD", timeZone: "UTC", logoUrl: "" });
+  const [form, setForm] = useState({ name: "", currency: DEFAULT_CURRENCY, timeZone: "UTC", logoUrl: "" });
+
+  // Keep the workspace's stored currency selectable even if it is not in the
+  // shared catalog, so the <select> can never silently display a different
+  // code than the one that would be saved.
+  const currencyOptions = useMemo(() => {
+    if (form.currency && !CURRENCIES.some((option) => option.code === form.currency)) {
+      return [{ code: form.currency, label: form.currency, symbol: form.currency }, ...CURRENCIES];
+    }
+    return CURRENCIES;
+  }, [form.currency]);
 
   useResetOn(me.organization.id, () => {
     setForm({
@@ -91,7 +101,11 @@ export function WorkspaceSettings() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Default currency" hint="Used for deals, quotes and reports">
                 <NativeSelect value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })} disabled={!isAdmin}>
-                  {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                  {currencyOptions.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.code} — {option.label} ({option.symbol})
+                    </option>
+                  ))}
                 </NativeSelect>
               </Field>
               <Field label="Time zone">

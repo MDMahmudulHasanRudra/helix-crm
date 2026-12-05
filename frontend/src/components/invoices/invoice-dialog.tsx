@@ -12,6 +12,7 @@ import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/fields";
 import { Button, IconButton } from "@/components/ui/button";
 import { fromDateInput, money, toDateInput } from "@/lib/utils";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 
 interface LineDraft {
   key: string;
@@ -168,7 +169,7 @@ export function InvoiceDialog({
         issueDate: fromDateInput(form.issueDate),
         dueDate: fromDateInput(form.dueDate),
         paymentTerms: form.paymentTerms,
-        currency: invoice?.currency ?? me.organization.currency ?? "USD",
+        currency: invoice?.currency ?? me.organization.currency ?? DEFAULT_CURRENCY,
         discountPercent: parseFloat(form.discountPercent) || 0,
         taxPercent: parseFloat(form.taxPercent) || 0,
         notes: form.notes.trim() || null,

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAutonomousInsights, useDashboard, useMe } from "@/lib/api";
 import { cn, formatDate, money, percent, pluralize, relativeTime } from "@/lib/utils";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { PageHeader } from "@/components/ui/layout";
 import {
   Avatar,
@@ -53,7 +54,7 @@ export default function DashboardPage() {
 
   const kpis = data.kpis;
   const revenueTotal = data.revenueTrend.reduce((acc, item) => acc + item.value, 0);
-  const currency = me?.organization.currency ?? "USD";
+  const currency = me?.organization.currency ?? DEFAULT_CURRENCY;
   const tickets = data.tickets;
 
   return (
