@@ -739,8 +739,9 @@ public class ChithiiIntegrationTests(HelixApiFixture fixture)
         var response = await PostSignedAsync(fixture.CreateClient(), "/api/v1/integrations/sso/launch", new
         {
             hostPlatform = Host, hostCustomerId = p.Customer, hostProjectId = p.Project, subject, displayName = name,
-            returnPath = "/contacts", email, role, autoProvision
-        }, unix: Now(Random.Shared.Next(0, 200)));
+            returnPath = "/contacts", email, role, autoProvision,
+            requestId = Guid.NewGuid() // unknown to the server; keeps two identical launches from being one replayed request
+        });
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, text);
         using var json = JsonDocument.Parse(text);
