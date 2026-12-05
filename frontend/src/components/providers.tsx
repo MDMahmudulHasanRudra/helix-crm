@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { SWRConfig } from "swr";
 import { Toaster } from "sonner";
 import { fetcher } from "@/lib/api";
-import { DEFAULT_ACCENT } from "@/lib/accents";
+import { DEFAULT_ACCENT, normalizeAccent } from "@/lib/accents";
 
 type Theme = "light" | "dark";
 
@@ -40,7 +40,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with the attribute set by the pre-hydration theme script
-    setAccentState(document.documentElement.dataset.accent ?? DEFAULT_ACCENT);
+    setAccentState(normalizeAccent(document.documentElement.dataset.accent));
   }, []);
 
   const setTheme = useCallback((next: Theme) => {
@@ -54,9 +54,10 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme, setTheme]);
 
   const setAccent = useCallback((next: string) => {
-    setAccentState(next);
-    document.documentElement.dataset.accent = next;
-    localStorage.setItem("helix-accent", next);
+    const normalized = normalizeAccent(next);
+    setAccentState(normalized);
+    document.documentElement.dataset.accent = normalized;
+    localStorage.setItem("helix-accent", normalized);
   }, []);
 
   const value = useMemo(

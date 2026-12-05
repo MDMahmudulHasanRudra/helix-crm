@@ -86,11 +86,11 @@
 }
 
 :root[data-accent="ocean"] {
-  --brand: #0b7ec4;
-  --brand-hover: #0a6ea9;
+  --brand: #0a6ea9;
+  --brand-hover: #095f92;
   --brand-soft: #e7f3fb;
   --brand-foreground: #ffffff;
-  --ring: #0b7ec4;
+  --ring: #0a6ea9;
 }
 .dark[data-accent="ocean"] {
   --brand: #56b6f0;
@@ -101,11 +101,11 @@
 }
 
 :root[data-accent="emerald"] {
-  --brand: #0f9f6e;
-  --brand-hover: #0c8760;
+  --brand: #0a7a55;
+  --brand-hover: #086546;
   --brand-soft: #e6f7f1;
-  --brand-foreground: #04231a;
-  --ring: #0f9f6e;
+  --brand-foreground: #ffffff;
+  --ring: #0a7a55;
 }
 .dark[data-accent="emerald"] {
   --brand: #38d39f;
