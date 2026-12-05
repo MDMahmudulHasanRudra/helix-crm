@@ -4,10 +4,10 @@ import { useEffect } from "react";
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     // Surface the failure in the browser console until an error service is wired.
@@ -23,7 +23,7 @@ export default function Error({
         </p>
         <button
           type="button"
-          onClick={() => reset()}
+          onClick={() => retry()}
           className="mt-4 inline-flex h-9 items-center rounded-lg bg-brand px-4 text-[13px] font-medium text-brand-foreground transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Reset

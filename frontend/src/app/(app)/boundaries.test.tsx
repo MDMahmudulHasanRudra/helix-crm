@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ErrorBoundary from "@/app/(app)/error";
-import NotFound from "@/app/(app)/not-found";
+import AppNotFound from "@/app/(app)/not-found";
+import RootNotFound from "@/app/not-found";
 
 // next/link needs the App Router runtime, which these unit tests do not mount.
 vi.mock("next/link", () => ({
@@ -33,11 +34,11 @@ afterEach(() => {
 });
 
 describe("route error boundary", () => {
-  it("shows the error message and calls reset when Reset is clicked", async () => {
+  it("shows the error message and calls retry when Reset is clicked", async () => {
     const user = userEvent.setup();
-    const reset = vi.fn();
+    const retry = vi.fn();
 
-    render(<ErrorBoundary error={new Error("Database unreachable")} reset={reset} />);
+    render(<ErrorBoundary error={new Error("Database unreachable")} retry={retry} />);
 
     expect(screen.getByText("Database unreachable")).toBeTruthy();
 
@@ -46,15 +47,26 @@ describe("route error boundary", () => {
     expect(document.activeElement).toBe(resetButton);
 
     await user.click(resetButton);
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("route not-found page", () => {
   it("renders a link back to the dashboard", () => {
-    render(<NotFound />);
+    render(<AppNotFound />);
 
     const link = screen.getByRole("link", { name: /dashboard/i });
     expect(link.getAttribute("href")).toBe("/dashboard");
+  });
+});
+
+describe("root not-found page", () => {
+  it("offers dashboard and login routes", () => {
+    render(<RootNotFound />);
+
+    expect(screen.getByRole("link", { name: /dashboard/i }).getAttribute("href")).toBe(
+      "/dashboard",
+    );
+    expect(screen.getByRole("link", { name: /sign in/i }).getAttribute("href")).toBe("/login");
   });
 });
