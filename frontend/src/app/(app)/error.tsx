@@ -5,7 +5,7 @@ import { useEffect } from "react";
 const FALLBACK_MESSAGE = "An unexpected error occurred. Please try again.";
 
 function readMessage(error: unknown): string {
-  return error instanceof Error && error.message.length > 0 ? error.message : FALLBACK_MESSAGE;
+  return error instanceof Error && error.message.trim().length > 0 ? error.message : FALLBACK_MESSAGE;
 }
 
 function readDigest(error: unknown): string | undefined {

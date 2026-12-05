@@ -151,7 +151,7 @@ export function Sidebar({
   const content = (
     <div className="flex h-full w-[236px] flex-col border-r border-border bg-sidebar">
       <div className="flex h-14 items-center justify-between px-3">
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1">
+        <Link href="/dashboard" onClick={onClose} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1">
           <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-brand text-brand-foreground shadow-soft">
             <Cable className="size-4" strokeWidth={2.2} />
           </span>
@@ -209,7 +209,11 @@ export function Sidebar({
                 onClick={() => toggleSection(section.label, section.defaultOpen ?? true)}
                 aria-expanded={!sectionCollapsed}
                 aria-controls={listId}
-                className="flex w-full items-center justify-between rounded-md px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-faint transition-colors hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                disabled={!!term}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-md px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-faint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                  term ? "opacity-50 cursor-not-allowed" : "hover:text-muted",
+                )}
               >
                 {section.label}
                 <ChevronDown
@@ -220,7 +224,39 @@ export function Sidebar({
                   )}
                 />
               </button>
-              {sectionCollapsed ? null : (
+              {sectionCollapsed ? (
+                // Always render the active item so aria-current="page" stays in the tree
+                section.items
+                  .filter((item) => activeItem?.href === item.href)
+                  .map((item) => {
+                    const active = activeItem?.href === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={onClose}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                          active
+                            ? "bg-sidebar-active text-foreground"
+                            : "text-muted hover:bg-sidebar-active/60 hover:text-foreground",
+                        )}
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          className={cn(
+                            "size-[15px] shrink-0",
+                            active ? "text-brand" : "text-faint group-hover:text-muted",
+                          )}
+                          strokeWidth={1.9}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })
+              ) : (
                 <div id={listId} className="space-y-0.5">
                   {section.items.map((item) => {
                     const active = activeItem?.href === item.href;
@@ -261,21 +297,24 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-border p-2">
-        <div className="mb-2 rounded-lg border border-brand/15 bg-brand-soft p-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-            <Inbox className="size-3.5" />
-            Shared inbox
+        {enabled.tickets !== false && (
+          <div className="mb-2 rounded-lg border border-brand/15 bg-brand-soft p-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+              <Inbox className="size-3.5" />
+              Shared inbox
+            </div>
+            <p className="mt-1 text-[10.5px] leading-snug text-muted">
+              Every customer conversation in one place.
+            </p>
+            <Link
+              href="/tickets"
+              onClick={onClose}
+              className="mt-2 inline-flex h-6 items-center rounded-md bg-brand px-2 text-[10.5px] font-medium text-brand-foreground hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+            >
+              Open inbox
+            </Link>
           </div>
-          <p className="mt-1 text-[10.5px] leading-snug text-muted">
-            Every customer conversation in one place.
-          </p>
-          <Link
-            href="/tickets"
-            className="mt-2 inline-flex h-6 items-center rounded-md bg-brand px-2 text-[10.5px] font-medium text-brand-foreground hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
-          >
-            Open inbox
-          </Link>
-        </div>
+        )}
         <Link
           href={SETTINGS_ITEM.href}
           onClick={onClose}

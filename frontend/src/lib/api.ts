@@ -125,16 +125,22 @@ export function useDashboard() {
   return useResource<DashboardData>("/dashboard");
 }
 
-export function useAccounts(params: Record<string, string | number | undefined | null> = {}) {
-  return useResource<Paged<AccountListItem>>(`/accounts${query(params)}`);
+export function useAccounts(
+  params: Record<string, string | number | undefined | null> = {},
+  config?: SWRConfiguration<Paged<AccountListItem>>,
+) {
+  return useResource<Paged<AccountListItem>>(`/accounts${query(params)}`, config);
 }
 
 export function useAccount(id?: string | null) {
   return useResource<AccountDetail>(id ? `/accounts/${id}` : null);
 }
 
-export function useContacts(params: Record<string, string | number | undefined | null> = {}) {
-  return useResource<Paged<ContactListItem>>(`/contacts${query(params)}`);
+export function useContacts(
+  params: Record<string, string | number | undefined | null> = {},
+  config?: SWRConfiguration<Paged<ContactListItem>>,
+) {
+  return useResource<Paged<ContactListItem>>(`/contacts${query(params)}`, config);
 }
 
 export function useContact(id?: string | null) {
@@ -153,8 +159,11 @@ export function useBoard(params: Record<string, string | number | undefined | nu
   return useResource<Board>(`/deals/board${query(params)}`);
 }
 
-export function useDeals(params: Record<string, string | number | undefined | null> = {}) {
-  return useResource<Paged<DealListItem>>(`/deals${query(params)}`);
+export function useDeals(
+  params: Record<string, string | number | undefined | null> = {},
+  config?: SWRConfiguration<Paged<DealListItem>>,
+) {
+  return useResource<Paged<DealListItem>>(`/deals${query(params)}`, config);
 }
 
 export function useDeal(id?: string | null) {
@@ -213,8 +222,8 @@ export function useAutomations() {
   return useResource<AutomationRule[]>("/automations");
 }
 
-export function useEmailAccounts() {
-  return useResource<EmailAccount[]>("/email/accounts");
+export function useEmailAccounts(config?: SWRConfiguration<EmailAccount[]>) {
+  return useResource<EmailAccount[]>("/email/accounts", config);
 }
 
 export function useEmailStatus() {

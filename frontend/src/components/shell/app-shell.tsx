@@ -95,6 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         returnFocusRef={shortcutsOpenerRef}
+        fallbackFocusRef={paletteOpenerRef}
       />
     </div>
   );

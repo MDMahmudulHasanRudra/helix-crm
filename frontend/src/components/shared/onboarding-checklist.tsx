@@ -32,11 +32,13 @@ interface Step {
 
 export function OnboardingChecklist() {
   const { users } = useWorkspace();
-  const { data: accounts, isLoading: accountsLoading } = useAccounts({ pageSize: 1 });
-  const { data: contacts, isLoading: contactsLoading } = useContacts({ pageSize: 1 });
-  const { data: deals, isLoading: dealsLoading } = useDeals({ pageSize: 1 });
-  const { data: mailboxes, isLoading: mailboxesLoading } = useEmailAccounts();
   const [dismissed, setDismissed] = useState(false);
+  const enabled = !dismissed;
+
+  const { data: accounts, isLoading: accountsLoading } = useAccounts({ pageSize: 1 }, { enabled });
+  const { data: contacts, isLoading: contactsLoading } = useContacts({ pageSize: 1 }, { enabled });
+  const { data: deals, isLoading: dealsLoading } = useDeals({ pageSize: 1 }, { enabled });
+  const { data: mailboxes, isLoading: mailboxesLoading } = useEmailAccounts({ enabled });
 
   useEffect(() => {
     let stored = false;
