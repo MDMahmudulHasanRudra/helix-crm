@@ -221,7 +221,7 @@ export function AppearanceSettings() {
           </div>
           <div className="flex items-center justify-between rounded-lg border border-brand/20 bg-brand-soft px-3 py-2">
             <span className="text-[11px] font-medium text-brand">New deal</span>
-            <span className="text-[10.5px] text-brand/80">⌘N</span>
+            <span className="text-[10.5px] text-brand">⌘N</span>
           </div>
           <p className="pt-1 text-[10.5px] leading-relaxed text-faint">Theme is stored per browser and applies instantly across the workspace.</p>
         </div>

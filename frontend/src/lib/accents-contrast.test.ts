@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance } from "./contrast";
 
@@ -68,6 +69,27 @@ describe("accent blocks in globals.css", () => {
       expect(onSoft, `${block.theme}/${block.accent} ${brand} on ${soft}`).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it("never sets text colour to a fractional brand opacity", () => {
+    // `text-brand/80` composites the accent over its backdrop and drops below
+    // AA even when the full-opacity pair passes. Borders and backgrounds may
+    // use opacity; text must not.
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+          const source = readFileSync(full, "utf8");
+          for (const match of source.matchAll(/text-brand\/(\d+)/g)) {
+            offenders.push(`${relative("src", full)}: ${match[0]}`);
+          }
+        }
+      }
+    };
+    walk("src");
+    expect(offenders, `replace with full-opacity text-brand — ${offenders.join(", ")}`).toEqual([]);
+  });
 });
 
 describe("contrastRatio", () => {

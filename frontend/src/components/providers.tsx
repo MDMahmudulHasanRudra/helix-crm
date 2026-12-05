@@ -46,7 +46,11 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
     document.documentElement.classList.toggle("dark", next === "dark");
-    localStorage.setItem("helix-theme", next);
+    try {
+      localStorage.setItem("helix-theme", next);
+    } catch {
+      // storage unavailable (private mode / blocked cookies) — theme still applies
+    }
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -57,7 +61,11 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     const normalized = normalizeAccent(next);
     setAccentState(normalized);
     document.documentElement.dataset.accent = normalized;
-    localStorage.setItem("helix-accent", normalized);
+    try {
+      localStorage.setItem("helix-accent", normalized);
+    } catch {
+      // storage unavailable (private mode / blocked cookies) — accent still applies
+    }
   }, []);
 
   const value = useMemo(
