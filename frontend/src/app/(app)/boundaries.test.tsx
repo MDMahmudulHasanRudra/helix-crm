@@ -49,6 +49,24 @@ describe("route error boundary", () => {
     await user.click(resetButton);
     expect(retry).toHaveBeenCalledTimes(1);
   });
+
+  it("renders a safe digest reference when the error carries one", () => {
+    const error = Object.assign(new Error("Database unreachable"), { digest: "abc123" });
+
+    render(<ErrorBoundary error={error} retry={vi.fn()} />);
+
+    expect(screen.getByText("Database unreachable")).toBeTruthy();
+    expect(screen.getByText(/abc123/)).toBeTruthy();
+  });
+
+  it("falls back to a generic message when the thrown value is not an Error", () => {
+    render(<ErrorBoundary error={null} retry={vi.fn()} />);
+
+    expect(
+      screen.getByText("An unexpected error occurred. Please try again."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reset" })).toBeTruthy();
+  });
 });
 
 describe("route not-found page", () => {
