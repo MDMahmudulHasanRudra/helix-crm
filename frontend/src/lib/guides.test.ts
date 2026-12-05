@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { GUIDES, guideForPath } from "./guides";
+import { NAV_SECTIONS, SETTINGS_ITEM } from "./navigation";
+
+describe("guides", () => {
+  it("covers every nav item and settings", () => {
+    const keys = [...NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.guideKey)), SETTINGS_ITEM.guideKey];
+    for (const key of keys) expect(GUIDES[key]).toBeDefined();
+  });
+
+  it("gives each guide a what and a how", () => {
+    for (const guide of Object.values(GUIDES)) {
+      expect(guide.what.length).toBeGreaterThan(10);
+      expect(guide.how.length).toBeGreaterThan(10);
+      expect(guide.actions.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("resolves guides for nested paths and returns undefined otherwise", () => {
+    expect(guideForPath("/accounts/123")?.key).toBe("accounts");
+    expect(guideForPath("/nope")).toBeUndefined();
+  });
+});

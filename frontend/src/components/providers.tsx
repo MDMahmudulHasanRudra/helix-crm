@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SWRConfig } from "swr";
+import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { Toaster } from "sonner";
 import { fetcher } from "@/lib/api";
 import { DEFAULT_ACCENT, normalizeAccent } from "@/lib/accents";
@@ -87,7 +88,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }}
     >
       <ThemeProvider>
-        {children}
+        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
         <Toaster
           position="bottom-right"
           toastOptions={{
