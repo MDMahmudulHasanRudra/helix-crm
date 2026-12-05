@@ -6,7 +6,15 @@ import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
 import type { GuideEntry } from "@/lib/guides";
 
-export function PageIntro({ guide, onOpen }: { guide: GuideEntry; onOpen: () => void }) {
+export function PageIntro({
+  guide,
+  open,
+  onOpen,
+}: {
+  guide: GuideEntry;
+  open: boolean;
+  onOpen: () => void;
+}) {
   const storageKey = `helix-intro-${guide.key}`;
   const [visible, setVisible] = useState(false);
 
@@ -25,7 +33,8 @@ export function PageIntro({ guide, onOpen }: { guide: GuideEntry; onOpen: () => 
     try {
       localStorage.setItem(storageKey, "1");
     } catch {
-      // storage unavailable — dismissal still applies for this session
+      // storage unavailable — dismissal applies to this view only; the intro
+      // may reappear after a remount because nothing was persisted
     }
     setVisible(false);
   }
@@ -45,7 +54,15 @@ export function PageIntro({ guide, onOpen }: { guide: GuideEntry; onOpen: () => 
           </InfoTip>
         </p>
         <p className="mt-1 text-[12px] leading-relaxed text-muted">{guide.what}</p>
-        <Button type="button" variant="outline" size="xs" className="mt-2" onClick={onOpen}>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="mt-2"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
           How to use it
         </Button>
       </div>

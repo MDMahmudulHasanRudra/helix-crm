@@ -8,6 +8,10 @@ describe("guides", () => {
     for (const key of keys) expect(GUIDES[key]).toBeDefined();
   });
 
+  it("keys every guide by its own key", () => {
+    for (const [key, guide] of Object.entries(GUIDES)) expect(guide.key).toBe(key);
+  });
+
   it("gives each guide a what and a how", () => {
     for (const guide of Object.values(GUIDES)) {
       expect(guide.what.length).toBeGreaterThan(10);

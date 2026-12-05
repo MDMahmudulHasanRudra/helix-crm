@@ -6,14 +6,27 @@ import { Button } from "@/components/ui/button";
 import { Badge, KeyHint } from "@/components/ui/primitives";
 import type { GuideEntry } from "@/lib/guides";
 
-export function GuideButton({ guide, onOpen }: { guide: GuideEntry; onOpen: () => void }) {
+export function GuideButton({
+  guide,
+  open,
+  onOpen,
+  buttonRef,
+}: {
+  guide: GuideEntry;
+  open: boolean;
+  onOpen: () => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+}) {
   return (
     <Button
+      ref={buttonRef}
       type="button"
       variant="outline"
       size="icon-sm"
       onClick={onOpen}
       aria-label={`How to use ${guide.title}`}
+      aria-haspopup="dialog"
+      aria-expanded={open}
     >
       <CircleQuestionMark className="size-3.5" aria-hidden="true" />
     </Button>
@@ -23,7 +36,7 @@ export function GuideButton({ guide, onOpen }: { guide: GuideEntry; onOpen: () =
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-5 first:mt-0">
-      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-faint">{title}</h3>
+      <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted">{title}</h3>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -33,16 +46,31 @@ export function GuideDrawer({
   guide,
   open,
   onOpenChange,
+  returnFocusRef,
+  fallbackFocusRef,
 }: {
   guide: GuideEntry;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
+  fallbackFocusRef?: React.RefObject<HTMLElement | null>;
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in-fade" />
-        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-[calc(100vw-2rem)] max-w-[420px] flex-col border-l border-border bg-elevated shadow-pop outline-none data-[state=open]:animate-slide-right">
+        <DialogPrimitive.Content
+          onCloseAutoFocus={(event) => {
+            // Two buttons can open this drawer, so Radix's single triggerRef is
+            // always null. Take over the restore that Radix would otherwise
+            // suppress (it calls preventDefault, then focuses the null trigger).
+            event.preventDefault();
+            const captured = returnFocusRef?.current;
+            const target = captured?.isConnected ? captured : fallbackFocusRef?.current;
+            target?.focus();
+          }}
+          className="fixed inset-y-0 right-0 z-50 flex w-[calc(100vw-2rem)] max-w-[420px] flex-col border-l border-border bg-elevated shadow-pop outline-none data-[state=open]:animate-slide-right"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div className="min-w-0">
               <DialogPrimitive.Title className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
