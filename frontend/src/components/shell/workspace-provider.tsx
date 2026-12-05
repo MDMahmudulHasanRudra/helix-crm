@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { mutate as globalMutate } from "swr";
 import { api, useMe, useUsers } from "@/lib/api";
 import type { Me, User } from "@/lib/types";
-import { Skeleton } from "@/components/ui/primitives";
+import { ShellSkeleton } from "@/components/shell/shell-skeletons";
 
 interface WorkspaceContextValue {
   me: Me;
@@ -46,33 +46,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [me, users, mutate, router]);
 
   if (isLoading && !me) {
-    return (
-      <div className="flex h-dvh w-full">
-        <div className="hidden w-[236px] flex-col gap-3 border-r border-border bg-sidebar p-4 lg:flex">
-          <Skeleton className="h-8 w-40" />
-          <div className="mt-4 space-y-2">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <Skeleton key={index} className="h-7 w-full" />
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-1 flex-col">
-          <div className="flex h-14 items-center justify-between border-b border-border px-5">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-8 w-24" />
-          </div>
-          <div className="space-y-4 p-6">
-            <Skeleton className="h-8 w-52" />
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="h-24 w-full" />
-              ))}
-            </div>
-            <Skeleton className="h-72 w-full" />
-          </div>
-        </div>
-      </div>
-    );
+    return <ShellSkeleton />;
   }
 
   if (error && !me) {
