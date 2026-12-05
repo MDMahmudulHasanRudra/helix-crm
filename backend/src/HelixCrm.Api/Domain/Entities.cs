@@ -52,6 +52,11 @@ public class User : OrgEntity
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockoutEndAt { get; set; }
 
+    // Set only for an account a host platform created on a person's first launch ("host:<connection id>" and
+    // the host's pseudonymous subject). Such an account has no password anybody knows.
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalSubject { get; set; }
+
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
 
@@ -594,4 +599,97 @@ public class Attachment : OrgEntity
     public string StorageKey { get; set; } = "";
     public string Sha256Hash { get; set; } = "";
     public bool IsPublicPortalVisible { get; set; }
+}
+
+// ---- Host platform integration (Chithii) ------------------------------------------------------------
+// These tables belong to the integration layer, not to a workspace's own data: they are deliberately not
+// OrgEntity (no global query filter, no audit diff), carry OrganizationId explicitly, and are only ever
+// read through Features/Integrations, which always filters by the organization it resolved itself.
+
+public static class ConnectionStatus
+{
+    public const string Active = "Active";
+    public const string Disabled = "Disabled";
+    public const string Revoked = "Revoked";
+}
+
+public static class HostLaunchKind
+{
+    public const string SignIn = "SignIn";
+    public const string Link = "Link";
+}
+
+/// <summary>Maps one host project (platform + customer + project) to exactly one CRM workspace.</summary>
+public class HostConnection
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OrganizationId { get; set; }
+    public string HostPlatform { get; set; } = "";
+    public string HostCustomerId { get; set; } = "";
+    public string HostProjectId { get; set; } = "";
+    public string? ExternalWorkspaceReference { get; set; }
+    public string Status { get; set; } = ConnectionStatus.Active;
+    public string ApiContractVersion { get; set; } = "v1";
+    /// <summary>True only when the host itself paused the connection; only the host may then resume it.</summary>
+    public bool PausedByHost { get; set; }
+    /// <summary>The host's written policy: create a CRM account for a person on their first launch when the launch asks.</summary>
+    public bool AutoProvisionMembers { get; set; }
+    /// <summary>Where the CRM login page sends a person to "Continue with the host". HTTPS (HTTP only on loopback) or null.</summary>
+    public string? HostSignInUrl { get; set; }
+    public string? LastError { get; set; }
+    public DateTime ProvisionedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastConnectedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A read-only key for the host. Only the SHA-256 of the key is stored; the key itself is shown once.</summary>
+public class IntegrationApiKey
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OrganizationId { get; set; }
+    public Guid ConnectionId { get; set; }
+    public string Name { get; set; } = "";
+    public string KeyHash { get; set; } = "";
+    public string KeyPrefix { get; set; } = "";
+    /// <summary>Space-separated scopes.</summary>
+    public string Scopes { get; set; } = "";
+    public bool IsRevoked { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public DateTime? LastUsedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>"This host person is that CRM user", made only by the person signing in to the CRM themselves.</summary>
+public class HostIdentityLink
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OrganizationId { get; set; }
+    public Guid ConnectionId { get; set; }
+    public string Subject { get; set; } = "";
+    public Guid UserId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastSignInAt { get; set; }
+}
+
+/// <summary>A single-use, short-lived code. Only its SHA-256 is stored.</summary>
+public class HostLaunchCode
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OrganizationId { get; set; }
+    public Guid ConnectionId { get; set; }
+    public string CodeHash { get; set; } = "";
+    public string Kind { get; set; } = HostLaunchKind.Link;
+    public Guid? UserId { get; set; }
+    public string Subject { get; set; } = "";
+    public string? DisplayName { get; set; }
+    public string ReturnPath { get; set; } = "/dashboard";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+}
+
+/// <summary>Signatures already accepted, so a captured signed request cannot be played back inside its time window.</summary>
+public class HostRequestReplay
+{
+    public string SignatureHash { get; set; } = "";
+    public DateTime SeenAt { get; set; } = DateTime.UtcNow;
 }

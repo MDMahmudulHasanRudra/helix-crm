@@ -41,7 +41,15 @@ public sealed class HelixApiFixture : WebApplicationFactory<Program>, IAsyncLife
         // Every test signs in from the same loopback address; the production cap of
         // 10/min would turn suite growth into random 429s.
         Environment.SetEnvironmentVariable("Auth__LoginPermitsPerMinute", "1000");
+        // Chithii host integration: the shared secret is a test value, and the signed endpoints'
+        // per-IP cap is lifted for the same reason as the login cap above.
+        Environment.SetEnvironmentVariable("HostIntegration__ProvisioningSecret", HostSecret);
+        Environment.SetEnvironmentVariable("HostIntegration__SignedPermitsPerMinute", "1000");
+        Environment.SetEnvironmentVariable("HostIntegration__ReadPermitsPerMinute", "10000");
     }
+
+    /// <summary>Shared secret the test host signs with; the API under test is configured with the same value.</summary>
+    public const string HostSecret = "test-host-provisioning-secret-0123456789abcdef";
 
     public bool Enabled => ConnectionString is not null;
 

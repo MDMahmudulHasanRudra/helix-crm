@@ -7,6 +7,8 @@ using HelixCrm.Api.Features.Auth;
 using HelixCrm.Api.Features.Autonomous;
 using HelixCrm.Api.Features.Config;
 using HelixCrm.Api.Features.Email;
+using HelixCrm.Api.Features.Integrations;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
@@ -37,6 +39,15 @@ builder.Services.AddScoped<DuplicateDetectionService>();
 builder.Services.AddScoped<AutonomousMonitor>();
 builder.Services.AddHostedService<AutonomousDaemon>();
 
+// Host platform (Chithii) integration: signed provisioning, read-only API keys, single sign-in.
+builder.Services.Configure<IntegrationOptions>(builder.Configuration.GetSection(IntegrationOptions.Section));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<SignedRequestReader>();
+builder.Services.AddScoped<ApiKeyService>();
+builder.Services.AddScoped<ProvisioningService>();
+builder.Services.AddScoped<HostSignInService>();
+builder.Services.AddScoped<IntegrationQueryService>();
+
 // Mailbox passwords are encrypted with DataProtection. Keep the key ring on disk so
 // encrypted credentials survive restarts; losing it only forces passwords to be re-entered.
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
@@ -58,6 +69,12 @@ builder.Services.AddHostedService<InboundEmailDaemon>();
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+
+// Outside Development the database password and the host secret must be real, unique values.
+ProductionSecretsGuard.Validate(connectionString, builder.Environment.IsDevelopment());
+var hostSecret = builder.Configuration[$"{IntegrationOptions.Section}:ProvisioningSecret"];
+if (!builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(hostSecret) && hostSecret.Trim().Length < 32)
+    throw new InvalidOperationException("HostIntegration:ProvisioningSecret must be at least 32 characters (openssl rand -hex 32).");
 
 builder.Services.AddDbContext<HelixDbContext>(options =>
     options.UseNpgsql(connectionString, npgsql =>
@@ -98,10 +115,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             }
         };
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, IntegrationKeyAuthenticationHandler>(IntegrationScopes.KeyScheme, null);
 
 builder.Services.AddAuthorization(options =>
 {
+    foreach (var scope in IntegrationScopes.All)
+    {
+        options.AddPolicy($"scope:{scope}", policy => policy
+            .AddAuthenticationSchemes(IntegrationScopes.KeyScheme)
+            .RequireAuthenticatedUser()
+            .RequireClaim("scope", scope));
+    }
+
     options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
@@ -139,6 +165,25 @@ builder.Services.AddRateLimiter(options =>
                 new JsonSerializerOptions(JsonSerializerDefaults.Web)),
             cancellationToken);
     };
+    // Signed host calls and the host's key reads each get their own per-IP budget.
+    options.AddPolicy("host-signed", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, builder.Configuration.GetValue($"{IntegrationOptions.Section}:SignedPermitsPerMinute", 30)),
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.AddPolicy("host-read", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, builder.Configuration.GetValue($"{IntegrationOptions.Section}:ReadPermitsPerMinute", 600)),
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
     options.AddPolicy("login", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -162,6 +207,7 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
     var (status, message, details) = exception switch
     {
         ApiException api => (api.StatusCode, api.Message, (object?)null),
+        IntegrationException host => (host.StatusCode, host.Message, (object?)null),
         DbUpdateException => (409, "The change conflict with existing data. Please review and try again.", null),
         _ => (500, "Something went wrong. Please try again.", (object?)null)
     };
@@ -173,12 +219,16 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
 
     context.Response.StatusCode = status;
     context.Response.ContentType = "application/json";
-    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+    var body = new Dictionary<string, object?>
     {
-        message,
-        details,
-        traceId = context.TraceIdentifier
-    }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        ["message"] = message,
+        ["details"] = details,
+        ["traceId"] = context.TraceIdentifier
+    };
+    // The host platform reads { error: { code, message } }; the CRM's own web app keeps reading `message`.
+    if (exception is IntegrationException hostError)
+        body["error"] = new { code = hostError.Code, message = hostError.Message };
+    await context.Response.WriteAsync(JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
 }));
 
 app.UseRouting();

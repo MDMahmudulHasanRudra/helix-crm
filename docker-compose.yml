@@ -6,7 +6,8 @@ services:
     environment:
       POSTGRES_DB: helix_crm
       POSTGRES_USER: helix
-      POSTGRES_PASSWORD: helix_dev_password
+      # No default on purpose: set POSTGRES_PASSWORD in .env (openssl rand -hex 24).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (openssl rand -hex 24)}
     ports:
       - "5433:5432"
     volumes:
@@ -26,10 +27,17 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Default: Host=db;Port=5432;Database=helix_crm;Username=helix;Password=helix_dev_password
+      # The API refuses to start in Production without a real database password and a unique JWT key.
+      ConnectionStrings__Default: Host=db;Port=5432;Database=helix_crm;Username=helix;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (openssl rand -hex 24)}
       Jwt__Key: "${JWT_KEY:-}"
       Cors__Origins__0: http://localhost:${WEB_PORT:-3000}
       Cookie__Secure: "false"
+      # SameSite=None is only for a CRM framed from a different site than its own address (HTTPS only).
+      Cookie__SameSite: ${COOKIE_SAMESITE:-Lax}
+      # Demo workspace (Northstar Labs, publicly known passwords). Turn off for any real deployment.
+      Seed__DemoWorkspace: ${SEED_DEMO_WORKSPACE:-true}
+      # Chithii (host platform) integration. Empty secret = provisioning and sign-in are disabled (503).
+      HostIntegration__ProvisioningSecret: ${HOST_PROVISIONING_SECRET:-}
       Proxy__KnownProxies: ${PROXY_KNOWN_PROXIES:-}
       Proxy__KnownNetworks: ${PROXY_KNOWN_NETWORKS:-}
       DataProtection__KeysPath: /app/.dataprotection-keys
@@ -58,6 +66,8 @@ services:
     environment:
       API_URL: http://api:8080
       NEXT_PUBLIC_API_URL: /api/v1
+      # Origins that may show the CRM inside a frame (Content-Security-Policy: frame-ancestors). Empty = nobody.
+      HOST_PLATFORM_ALLOWED_ORIGINS: ${HOST_PLATFORM_ALLOWED_ORIGINS:-}
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:

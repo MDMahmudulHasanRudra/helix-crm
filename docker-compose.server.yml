@@ -1,0 +1,27 @@
+# The live server (beside Chithii). Used ON TOP of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
+# Nothing listens on the public network: the database is not published at all, and the API and the web app
+# listen on 127.0.0.1 only, behind nginx (crm.chithii.com). `!override` replaces the base file's port lists.
+# Every secret comes from .env (see .env.server.example); nothing here has a usable default.
+services:
+  db:
+    ports: !override []
+  api:
+    ports: !override
+      - "127.0.0.1:5260:8080"
+    environment:
+      # One address for both halves: nginx sends /api/ to the API and everything else to the web app.
+      Cors__Origins__0: https://crm.chithii.com
+      Cookie__Secure: "true"
+      # A real deployment never carries the public demo workspace; workspaces arrive by Chithii provisioning.
+      Seed__DemoWorkspace: "false"
+      # Chithii signs provisioning, connection actions and single sign-in with this shared secret (32+ chars).
+      HostIntegration__ProvisioningSecret: ${HOST_PROVISIONING_SECRET:?Set HOST_PROVISIONING_SECRET in .env (openssl rand -hex 32)}
+      # nginx reaches the API from the Docker bridge, so trust that network for the real client address.
+      Proxy__KnownNetworks: ${PROXY_KNOWN_NETWORKS:-172.16.0.0/12}
+  web:
+    ports: !override
+      - "127.0.0.1:3010:3000"
+    environment:
+      # Who may frame the CRM inside Chithii. Defaults to Chithii and its customers' addresses; narrow it in .env.
+      HOST_PLATFORM_ALLOWED_ORIGINS: ${HOST_PLATFORM_ALLOWED_ORIGINS:-https://chithii.com,https://*.chithii.com}
