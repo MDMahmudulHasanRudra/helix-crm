@@ -37,6 +37,7 @@ export interface HostSignIn {
   displayName?: string | null;
   workspaceName?: string | null;
   me?: Me | null;
+  hostSignInUrl?: string | null;
 }
 
 export interface Paged<T> {

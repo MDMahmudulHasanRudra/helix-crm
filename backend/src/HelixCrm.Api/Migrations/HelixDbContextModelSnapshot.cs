@@ -1165,6 +1165,9 @@ namespace HelixCrm.Api.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("AutoProvisionMembers")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ExternalWorkspaceReference")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -1183,6 +1186,10 @@ namespace HelixCrm.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("HostSignInUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime?>("LastConnectedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2524,6 +2531,14 @@ namespace HelixCrm.Api.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<string>("ExternalIssuer")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ExternalSubject")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<int>("FailedLoginAttempts")
                         .HasColumnType("integer");
 
@@ -2578,6 +2593,10 @@ namespace HelixCrm.Api.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("ExternalIssuer", "ExternalSubject")
+                        .IsUnique()
+                        .HasFilter("\"ExternalIssuer\" IS NOT NULL");
 
                     b.HasIndex("OrganizationId", "Role");
 

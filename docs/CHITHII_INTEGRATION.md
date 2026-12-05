@@ -31,7 +31,7 @@ A `HostConnection` is the mapping record:
 
 - The tuple is unique. One host project maps to at most one workspace, and one workspace to at most one host project.
 - A new project creates a new workspace with a default sales pipeline (Qualification, Discovery, Proposal, Negotiation,
-  Closed Won, Closed Lost). It creates **no user**, exactly like Commerce v1.
+  Closed Won, Closed Lost). It creates **no user** itself; the first launch can (section 7.5).
 - Alternatively `helixWorkspaceId` links an existing workspace that is not yet linked (409 if it is).
 - The workspace id is never accepted as an authorisation input on the read API. It is resolved from the key.
 - The workspace id, tenant id and organization id are one and the same value in Helix; the provisioning answer returns it
@@ -83,6 +83,8 @@ Rules, all enforced by the server:
   "currency": "USD",
   "externalWorkspaceReference": "ga-proj-4410",
   "helixWorkspaceId": null,
+  "autoProvisionMembers": true,
+  "hostSignInUrl": "https://app.chithii.com/apps/helix/continue",
   "contractVersion": "v1"
 }
 ```
@@ -94,11 +96,13 @@ Rules, all enforced by the server:
 | `workspaceName` / `projectName` / `customerName` | The workspace name is the first of these that is present (160 characters). The slug is made from `customerName` (or the name) and made unique. |
 | `currency` | Three letters; defaults to `USD`; sets the new workspace's currency. Ignored when linking. |
 | `helixWorkspaceId` | Link mode: an existing workspace id (GUID). 404 if unknown, 409 if already linked. |
+| `autoProvisionMembers` | The host's written sign-in policy (section 7.5). Optional; a signed re-provision may change it, and a field the request leaves out keeps its value. |
+| `hostSignInUrl` | Where the CRM login page offers "Continue with <host>". Kept only if it is an absolute HTTPS URL (HTTP only on loopback) without credentials, at most 500 characters; anything else is dropped. |
 | `contractVersion` | Defaults to `v1`; any other value is `400 UNSUPPORTED_CONTRACT`. |
 
 ### Behaviour
 
-1. Look up the tuple. **Already provisioned:** return the existing ids and status with `apiKey: null`. Nothing is created.
+1. Look up the tuple. **Already provisioned:** return the existing ids and status with `apiKey: null`. Nothing is created; only `autoProvisionMembers` and `hostSignInUrl`, when present, are updated (audited as `integration.host_policy_changed`).
 2. Otherwise, in one transaction: create the workspace (or link the given one), the connection, and one read-only key,
    stored **only as its SHA-256 hash**. An audit entry is written.
 3. Two identical provisioning calls racing each other produce one workspace; the loser gets the "already provisioned" answer.
@@ -279,7 +283,7 @@ Signed exactly like provisioning. Body: `{ "hostPlatform", "hostCustomerId", "ho
 
 ## 7. Single sign-in from the host
 
-A person is signed in **only as a CRM account they linked by signing in to the CRM themselves, once.** The host's word
+A person is signed in **only as a CRM account they linked by signing in to the CRM themselves, once, or one the host's written auto-provision policy (7.5) created for them.** Unless the connection's auto-provision policy (7.5) is on, the host's word
 never creates a user, never grants a role and never picks an account. Helix re-checks the connection, the user and the
 workspace on every sign-in.
 
@@ -297,14 +301,14 @@ X-GetAssist-Timestamp: ...    X-GetAssist-Signature: ...
   SHA-256 of `<installation id>:<user id>`). Never the host's own user id, never an email.
 - `returnPath`: kept only if it is a plain path inside the CRM. Anything else (`//host`, a scheme, a backslash, the
   sign-in pages) becomes `/dashboard`.
-- Extra fields (`email`, `role`, ...) are ignored: they have no effect in Helix.
+- Optional `email`, `role` (`OWNER` | `ADMIN` | `MEMBER`), `autoProvision` (bool) and `displayName`: used only for first-launch account creation (section 7.5); without that policy they have no effect.
 - The connection must exist and be `Active`: otherwise `403` (`FORBIDDEN` or `INTEGRATION_DISABLED`).
 
 ```json
 { "mode": "signIn", "launchPath": "/sso/launch#code=Tm9wZS1ub3QtYS1yZWFsLWNvZGU", "expiresAtUtc": "2026-12-06T10:02:00Z" }
 ```
 
-- `mode` is `signIn` when the subject is linked to an active CRM user of the workspace, otherwise `link`.
+- `mode` is `signIn` when the subject is linked to an active CRM user of the workspace (or is created by the policy in 7.5), otherwise `link`.
 - `launchPath` always matches `^/sso/launch#code=[A-Za-z0-9_-]{16,128}$`. The host opens `{CRM web origin}{launchPath}`. The
   code is in the **fragment**, so it never reaches a server log or a referrer; the page removes it from the address at once.
 - The code is 256 random bits. Only its SHA-256 is stored. A `signIn` code lives **2 minutes**, a `link` code **5 minutes**.
@@ -318,7 +322,7 @@ POST /api/v1/integrations/sso/exchange        (no session needed)
 
 - **signIn code:** it is spent by a conditional update (two presentations cannot both win), the user is re-checked, and the
   normal `helix_token` session cookie (HttpOnly) is set. Answer:
-  `{ "signedIn": true, "linkRequired": false, "returnPath": "/contacts", "hostName", "workspaceName", "me": { user, organization } }`.
+  `{ "signedIn": true, "linkRequired": false, "returnPath": "/contacts", "hostName", "workspaceName", "me": { user, organization }, "hostSignInUrl" }`. `hostSignInUrl` (also returned with link answers) is remembered by the browser so the CRM login page can offer "Continue with <host>", which sends the person to the host to be launched back through a normal single-use code. A convenience only.
 - **link code:** it is **not** spent and no session is created. Answer
   `{ "signedIn": false, "linkRequired": true, "returnPath", "hostName", "displayName", "workspaceName", "me": null }`.
 - Unknown, used, expired or malformed codes: `400 SSO_CODE_INVALID`, no cookie. A connection that is no longer active: `403`.
@@ -342,7 +346,22 @@ POST /api/v1/integrations/sso/link            (requires that CRM session)
 `GET /api/v1/integrations/sso/status` answers `{ "enabled": <secret configured>, "mode": "host-launch" }`.
 OIDC is not implemented and not needed.
 
-### 7.4 Framing
+### 7.4 "Continue with the host" on the login page
+
+When a browser has landed on `/sso/launch` once, the CRM login page shows a small "Continue with <host>" link to the stored `hostSignInUrl` (kept in that browser's `localStorage`). It grants nothing by itself.
+
+### 7.5 Same login: members created on first launch
+
+Matches Commerce's host auto-provision policy. It applies only when **all** of these hold: the connection's `autoProvisionMembers` is true (set by the host's signed provisioning), the launch has `autoProvision: true`, and the subject has no link. Then, in the same transaction as the code:
+
+- A CRM account and the link are created for the person: name from `displayName`, email from `email` if it is a well-formed address (otherwise a synthetic `<subject>@<connection>.host.invalid`), `ExternalIssuer = "host:<connection id>"`, `ExternalSubject = <subject>`. The event is audited as `integration.member_auto_provisioned`. The mode is `signIn`.
+- **Role:** `OWNER` or `ADMIN` become **Admin**; anything else (including a missing or unknown role) becomes **Rep**, the lowest staff role. Helix has no role above Admin, so unlike Commerce there is no "first owner only" distinction: every owner is an Admin. The host's role is used only at creation and never changes a role later.
+- **Password:** a random one nobody knows; the account opens only through the host (as in Commerce).
+- **Never merged by email:** if any CRM account already has that email (in this or any workspace; emails are unique across the CRM), nothing is created or linked and the launch is a `link`: the person links their existing account by signing in once.
+- **Re-launch:** a person this connection created is found again by `(ExternalIssuer, ExternalSubject)` and signed in only while still active. A deactivated account is never re-linked or replaced: the launch is a `link`, and no second account is created.
+- Policy off, or the launch does not ask for it: exactly the link flow of 7.1 to 7.3.
+
+### 7.6 Framing
 
 The host shows the CRM in a frame. The CRM web app sends `Content-Security-Policy: frame-ancestors <origins>` from
 `HOST_PLATFORM_ALLOWED_ORIGINS` (comma separated, read at runtime). **Empty means `'none'`: nobody may frame it.** A plain
@@ -380,6 +399,8 @@ All of these are audited in the workspace's audit log.
 | `Seed__DemoWorkspace` (compose: `SEED_DEMO_WORKSPACE`) | API | `false` skips the publicly documented demo workspace. The server compose sets it to `false`. |
 | `ConnectionStrings__Default`, `Jwt__Key` | API | Outside Development the API refuses the repository's sample database password, a missing or short one, and the sample JWT keys. |
 
+Per-connection settings (not environment): `autoProvisionMembers` and `hostSignInUrl`, set by the host at provisioning.
+
 Chithii holds the other side: the same secret, the CRM's API address (`https://crm.chithii.com`), and its web origin.
 
 ## 10. Tenant isolation
@@ -402,10 +423,10 @@ confirmed to fail when either protection is removed.
 **Implemented and covered by automated tests** (`backend/tests`): signature (valid, tampered, wrong secret, expired, future,
 replayed), provisioning and its idempotency, hash-only key storage, tenant isolation on search, detail, deals and
 activities, digit-only phone matching, scopes, pause, resume, key replacement, admin disable, revoke and key
-management, sign-in codes (single use, expiry, link-once, wrong-workspace link refused, deactivated user, nobody created,
-return-path safety), and the production secret guard.
+management, sign-in codes (single use, expiry, link-once, wrong-workspace link refused, deactivated user,
+return-path safety), and auto-provision (one user created and reused, role mapping, policy off, never merged by email,
+deactivated user not re-linked, `hostSignInUrl` validation), and the production secret guard.
 
 **Not verified against the real Chithii:** no Chithii adapter exists in this repository, so nothing here has been called by it.
-**Not built, by design:** webhooks and events, any write endpoint, OIDC, creating CRM users from the host (a new workspace
-has no user, and the app has no first-user onboarding for a provisioned workspace yet: link an existing workspace that already has
-users with `helixWorkspaceId`, or a provisioned workspace stays unreachable until a user is added to its database).
+**Not built, by design:** webhooks and events, any write endpoint, OIDC. A new workspace has no user until the host's first
+launch creates one under the policy in 7.5 (or you link an existing workspace with `helixWorkspaceId`).

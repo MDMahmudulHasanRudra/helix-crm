@@ -714,4 +714,180 @@ public class ChithiiIntegrationTests(HelixApiFixture fixture)
             Assert.Equal("/dashboard", json.RootElement.GetProperty("returnPath").GetString());
         }
     }
+
+    // ---- same login: members created on first launch -------------------------------------------------
+
+    private async Task<Provisioned> ProvisionWithPolicyAsync(bool autoProvision, string? signInUrl = "https://app.chithii.com/apps/helix/continue")
+    {
+        var customer = Unique("cust");
+        var project = Unique("proj");
+        var response = await PostSignedAsync(fixture.CreateClient(), "/api/v1/integrations/provision", new
+        {
+            hostPlatform = Host, hostCustomerId = customer, hostProjectId = project, customerName = "Auto " + customer[^6..],
+            autoProvisionMembers = autoProvision, hostSignInUrl = signInUrl, contractVersion = "v1"
+        });
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, text);
+        using var json = JsonDocument.Parse(text);
+        return new Provisioned(json.RootElement.GetProperty("workspaceId").GetGuid(),
+            json.RootElement.GetProperty("connectionId").GetGuid(), json.RootElement.GetProperty("apiKey").GetString()!, customer, project);
+    }
+
+    private async Task<(string Mode, string Code)> AutoLaunchAsync(Provisioned p, string subject, string? email, string role = "MEMBER",
+        bool autoProvision = true, string name = "Nadia Karim")
+    {
+        var response = await PostSignedAsync(fixture.CreateClient(), "/api/v1/integrations/sso/launch", new
+        {
+            hostPlatform = Host, hostCustomerId = p.Customer, hostProjectId = p.Project, subject, displayName = name,
+            returnPath = "/contacts", email, role, autoProvision
+        }, unix: Now(Random.Shared.Next(0, 200)));
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, text);
+        using var json = JsonDocument.Parse(text);
+        var path = json.RootElement.GetProperty("launchPath").GetString()!;
+        return (json.RootElement.GetProperty("mode").GetString()!, path[(path.IndexOf("code=", StringComparison.Ordinal) + 5)..]);
+    }
+
+    private async Task<List<User>> UsersOf(Guid organizationId)
+    {
+        await using var db = fixture.CreateDbContext(organizationId);
+        return await db.Users.IgnoreQueryFilters().Where(u => u.OrganizationId == organizationId).ToListAsync();
+    }
+
+    [PostgresFact]
+    public async Task AutoProvision_CreatesExactlyOneUserOnFirstLaunch_AndReusesItAfter()
+    {
+        var p = await ProvisionWithPolicyAsync(true);
+        var subject = NewSubject();
+        var email = $"{Guid.NewGuid():N}@nadia.test";
+
+        var (mode, code) = await AutoLaunchAsync(p, subject, email, "OWNER");
+        Assert.Equal("signIn", mode);
+        var browser = fixture.CreateClient();
+        var exchanged = await browser.PostAsJsonAsync("/api/v1/integrations/sso/exchange", new { code });
+        Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
+        using (var json = JsonDocument.Parse(await exchanged.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("signedIn").GetBoolean());
+            Assert.Equal("https://app.chithii.com/apps/helix/continue", json.RootElement.GetProperty("hostSignInUrl").GetString());
+        }
+        using (var me = JsonDocument.Parse(await browser.GetStringAsync("/api/v1/auth/me")))
+        {
+            Assert.Equal(email, me.RootElement.GetProperty("user").GetProperty("email").GetString());
+            Assert.Equal("Admin", me.RootElement.GetProperty("user").GetProperty("role").GetString());
+            Assert.Equal("Nadia Karim", me.RootElement.GetProperty("user").GetProperty("fullName").GetString());
+        }
+        var users = await UsersOf(p.WorkspaceId);
+        var created = Assert.Single(users);
+        Assert.Equal("host:" + p.ConnectionId.ToString("N"), created.ExternalIssuer);
+        Assert.Equal(subject, created.ExternalSubject);
+
+        // The account opens only through the host: no password anybody knows.
+        var guess = await fixture.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { email, password = "Admin@123" });
+        Assert.Equal(HttpStatusCode.Unauthorized, guess.StatusCode);
+
+        // Next launch finds the same person; still one user.
+        var (mode2, code2) = await AutoLaunchAsync(p, subject, email, "OWNER");
+        Assert.Equal("signIn", mode2);
+        Assert.Equal(HttpStatusCode.OK, (await fixture.CreateClient().PostAsJsonAsync("/api/v1/integrations/sso/exchange", new { code = code2 })).StatusCode);
+        Assert.Single(await UsersOf(p.WorkspaceId));
+
+        // It was audited.
+        await using var db = fixture.CreateDbContext(p.WorkspaceId);
+        Assert.True(await db.AuditLogs.AnyAsync(a => a.Action == "integration.member_auto_provisioned" && a.EntityId == created.Id));
+    }
+
+    [PostgresFact]
+    public async Task AutoProvision_MapsRoles_AndNeverCreatesAHigherRoleThanTheCrmHas()
+    {
+        var p = await ProvisionWithPolicyAsync(true);
+        async Task<string> RoleOf(string hostRole)
+        {
+            var subject = NewSubject();
+            var (mode, _) = await AutoLaunchAsync(p, subject, $"{Guid.NewGuid():N}@r.test", hostRole);
+            Assert.Equal("signIn", mode);
+            return (await UsersOf(p.WorkspaceId)).Single(u => u.ExternalSubject == subject).Role;
+        }
+        Assert.Equal(Roles.Admin, await RoleOf("OWNER"));
+        Assert.Equal(Roles.Admin, await RoleOf("OWNER")); // a second owner is an Admin as well: there is nothing higher
+        Assert.Equal(Roles.Admin, await RoleOf("ADMIN"));
+        Assert.Equal(Roles.Rep, await RoleOf("MEMBER"));
+        Assert.Equal(Roles.Rep, await RoleOf("SUPERUSER")); // anything unknown is the lowest staff role
+        Assert.Equal(Roles.Rep, await RoleOf("owner "));    // not an exact word: not an owner
+    }
+
+    [PostgresFact]
+    public async Task AutoProvision_PolicyOffOrNotRequested_FallsBackToLinking()
+    {
+        var off = await ProvisionWithPolicyAsync(false);
+        var (modeOff, _) = await AutoLaunchAsync(off, NewSubject(), $"{Guid.NewGuid():N}@x.test", "OWNER");
+        Assert.Equal("link", modeOff);
+        Assert.Empty(await UsersOf(off.WorkspaceId));
+
+        var on = await ProvisionWithPolicyAsync(true);
+        var (modeAsk, _) = await AutoLaunchAsync(on, NewSubject(), $"{Guid.NewGuid():N}@x.test", "OWNER", autoProvision: false);
+        Assert.Equal("link", modeAsk);
+        Assert.Empty(await UsersOf(on.WorkspaceId));
+
+        // A signed re-provision may switch the policy on; nothing else about the project changes.
+        var again = await PostSignedAsync(fixture.CreateClient(), "/api/v1/integrations/provision", new
+        {
+            hostPlatform = Host, hostCustomerId = off.Customer, hostProjectId = off.Project, autoProvisionMembers = true,
+            hostSignInUrl = "http://not-loopback.example/continue"
+        }, unix: Now(1));
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        var (modeNow, _) = await AutoLaunchAsync(off, NewSubject(), $"{Guid.NewGuid():N}@x.test", "MEMBER");
+        Assert.Equal("signIn", modeNow);
+        await using var db = fixture.CreateDbContext(off.WorkspaceId);
+        var connection = await db.HostConnections.SingleAsync(c => c.Id == off.ConnectionId);
+        Assert.True(connection.AutoProvisionMembers);
+        Assert.Null(connection.HostSignInUrl); // plain http to a public host is dropped, not stored
+    }
+
+    [PostgresFact]
+    public async Task AutoProvision_NeverLinksAnExistingAccountByEmail()
+    {
+        var p = await ProvisionWithPolicyAsync(true);
+        var existing = await AddUserAsync(p.WorkspaceId, Roles.Admin);
+        var subject = NewSubject();
+
+        var (mode, code) = await AutoLaunchAsync(p, subject, existing.Email.ToUpperInvariant(), "OWNER");
+        Assert.Equal("link", mode);
+        var attempt = await fixture.CreateClient().PostAsJsonAsync("/api/v1/integrations/sso/exchange", new { code });
+        Assert.False(attempt.Headers.Contains("Set-Cookie"));
+        Assert.Single(await UsersOf(p.WorkspaceId));
+        await using var db = fixture.CreateDbContext(p.WorkspaceId);
+        Assert.False(await db.HostIdentityLinks.AnyAsync(l => l.ConnectionId == p.ConnectionId));
+
+        // An account in ANOTHER workspace holding the email is not taken over either (emails are unique across the CRM).
+        var other = await ProvisionAsync();
+        var elsewhere = await AddUserAsync(other.WorkspaceId);
+        var (mode2, _) = await AutoLaunchAsync(p, NewSubject(), elsewhere.Email, "MEMBER");
+        Assert.Equal("link", mode2);
+        Assert.Single(await UsersOf(p.WorkspaceId));
+    }
+
+    [PostgresFact]
+    public async Task AutoProvision_ADeactivatedProvisionedUser_IsNotReLinkedOrReplaced()
+    {
+        var p = await ProvisionWithPolicyAsync(true);
+        var subject = NewSubject();
+        var email = $"{Guid.NewGuid():N}@gone.test";
+        var (mode, _) = await AutoLaunchAsync(p, subject, email, "MEMBER");
+        Assert.Equal("signIn", mode);
+        var user = Assert.Single(await UsersOf(p.WorkspaceId));
+
+        await using (var db = fixture.CreateDbContext(p.WorkspaceId))
+        {
+            var row = await db.Users.SingleAsync(u => u.Id == user.Id);
+            row.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        var (mode2, code2) = await AutoLaunchAsync(p, subject, email, "MEMBER");
+        Assert.Equal("link", mode2);
+        var attempt = await fixture.CreateClient().PostAsJsonAsync("/api/v1/integrations/sso/exchange", new { code = code2 });
+        Assert.False(attempt.Headers.Contains("Set-Cookie"));
+        Assert.Single(await UsersOf(p.WorkspaceId));
+    }
 }

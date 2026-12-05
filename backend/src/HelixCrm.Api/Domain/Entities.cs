@@ -52,6 +52,11 @@ public class User : OrgEntity
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockoutEndAt { get; set; }
 
+    // Set only for an account a host platform created on a person's first launch ("host:<connection id>" and
+    // the host's pseudonymous subject). Such an account has no password anybody knows.
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalSubject { get; set; }
+
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
 
@@ -627,6 +632,10 @@ public class HostConnection
     public string ApiContractVersion { get; set; } = "v1";
     /// <summary>True only when the host itself paused the connection; only the host may then resume it.</summary>
     public bool PausedByHost { get; set; }
+    /// <summary>The host's written policy: create a CRM account for a person on their first launch when the launch asks.</summary>
+    public bool AutoProvisionMembers { get; set; }
+    /// <summary>Where the CRM login page sends a person to "Continue with the host". HTTPS (HTTP only on loopback) or null.</summary>
+    public string? HostSignInUrl { get; set; }
     public string? LastError { get; set; }
     public DateTime ProvisionedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastConnectedAt { get; set; } = DateTime.UtcNow;

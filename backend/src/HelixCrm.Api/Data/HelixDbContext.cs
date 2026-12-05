@@ -83,6 +83,10 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
             e.Property(x => x.LastName).HasMaxLength(100);
             e.Property(x => x.Role).HasMaxLength(20);
             e.Property(x => x.PasswordHash).HasMaxLength(300);
+            e.Property(x => x.ExternalIssuer).HasMaxLength(80);
+            e.Property(x => x.ExternalSubject).HasMaxLength(128);
+            e.HasIndex(x => new { x.ExternalIssuer, x.ExternalSubject }).IsUnique()
+                .HasFilter("\"ExternalIssuer\" IS NOT NULL");
             e.HasQueryFilter(x => x.OrganizationId == _tenant.OrganizationId && !x.IsDeleted);
         });
 
@@ -438,6 +442,7 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
             e.Property(x => x.Status).HasMaxLength(20);
             e.Property(x => x.ApiContractVersion).HasMaxLength(20);
             e.Property(x => x.LastError).HasMaxLength(500);
+            e.Property(x => x.HostSignInUrl).HasMaxLength(500);
             e.HasIndex(x => new { x.HostPlatform, x.HostCustomerId, x.HostProjectId }).IsUnique();
             e.HasIndex(x => x.OrganizationId).IsUnique();
             e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Cascade);

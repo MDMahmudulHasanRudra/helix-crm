@@ -17,7 +17,9 @@ public sealed record ProvisioningRequest(
     string? Currency,
     string? ExternalWorkspaceReference,
     string? HelixWorkspaceId,
-    string? ContractVersion);
+    string? ContractVersion,
+    bool? AutoProvisionMembers = null,
+    string? HostSignInUrl = null);
 
 public sealed record ProvisioningResult(Guid TenantId, Guid WorkspaceId, Guid ConnectionId, string WorkspaceReference,
     string Status, string ApiContractVersion, string? ApiKey, string? Note);
@@ -44,7 +46,18 @@ public sealed class ProvisioningService(HelixDbContext db, ApiKeyService keys)
             throw IntegrationException.Invalid($"Contract version '{version}' is not supported. This server speaks {IntegrationScopes.ContractVersion}.", "UNSUPPORTED_CONTRACT");
 
         var existing = await FindAsync(platform, customer, project, ct);
-        if (existing is not null) return AlreadyProvisioned(existing);
+        if (existing is not null)
+        {
+            // The host may change its own sign-in policy on a signed re-provision; nothing else is touched.
+            if (ApplyHostPolicy(existing, request))
+            {
+                db.AuditEnabled = false;
+                Audit(existing.OrganizationId, existing.Id, "integration.host_policy_changed",
+                    $"autoProvisionMembers={existing.AutoProvisionMembers}");
+                await db.SaveChangesAsync(ct);
+            }
+            return AlreadyProvisioned(existing);
+        }
 
         db.AuditEnabled = false; // a new workspace has no history to diff; one entry is written by hand below
 
@@ -74,6 +87,7 @@ public sealed class ProvisioningService(HelixDbContext db, ApiKeyService keys)
             ExternalWorkspaceReference = Clip(request.ExternalWorkspaceReference, 200) ?? organizationId.ToString(),
             ApiContractVersion = version
         };
+        ApplyHostPolicy(connection, request);
         db.HostConnections.Add(connection);
         var (_, rawKey) = keys.Issue(organizationId, connection.Id, KeyName(platform), IntegrationScopes.All);
         Audit(organizationId, connection.Id, "integration.provisioned", $"{platform} project {project}");
@@ -149,6 +163,38 @@ public sealed class ProvisioningService(HelixDbContext db, ApiKeyService keys)
         Audit(connection.OrganizationId, connection.Id, "integration.host_resumed", connection.HostPlatform);
         await db.SaveChangesAsync(ct);
         return new HostConnectionResult(connection.OrganizationId, connection.Id, connection.Status, null, null);
+    }
+
+    /// <summary>Applies the host's sign-in policy from a signed request; returns whether anything changed. A field
+    /// the request leaves out keeps its value.</summary>
+    private static bool ApplyHostPolicy(HostConnection connection, ProvisioningRequest request)
+    {
+        var changed = false;
+        if (request.AutoProvisionMembers is bool auto && connection.AutoProvisionMembers != auto)
+        {
+            connection.AutoProvisionMembers = auto;
+            changed = true;
+        }
+        if (request.HostSignInUrl is not null)
+        {
+            var url = SafeHostSignInUrl(request.HostSignInUrl);
+            if (connection.HostSignInUrl != url)
+            {
+                connection.HostSignInUrl = url;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>An absolute HTTPS address (HTTP only on loopback), no credentials, at most 500 characters; anything
+    /// else is dropped rather than stored.</summary>
+    public static string? SafeHostSignInUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw.Length > 500) return null;
+        if (!Uri.TryCreate(raw.Trim(), UriKind.Absolute, out var uri) || !string.IsNullOrEmpty(uri.UserInfo)) return null;
+        if (uri.Scheme == Uri.UriSchemeHttps) return uri.AbsoluteUri;
+        return uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback ? uri.AbsoluteUri : null;
     }
 
     // ---- helpers --------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import { Cable, LockKeyhole, Mail, TriangleAlert } from "lucide-react";
 import { api, ApiError, linkHostCode, redeemHostCode } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
+import { rememberHostSignIn } from "@/lib/hostSignIn";
 import type { HostSignIn, Me } from "@/lib/types";
 
 type State =
@@ -48,6 +49,7 @@ export default function HostLaunchPage() {
     const attempt = code ? redeemHostCode(code) : Promise.reject(new MissingCodeError());
     attempt
       .then((info) => {
+        rememberHostSignIn(info.hostSignInUrl, info.hostName);
         if (info.signedIn) {
           router.replace(info.returnPath || "/dashboard");
           router.refresh();
@@ -77,6 +79,7 @@ export default function HostLaunchPage() {
       // The password sign-in is only the proof of who the person is; the link is then made for that account.
       await api<Me>("/auth/login", { method: "POST", body: { email, password }, redirectOnUnauthorized: false });
       const linked = await linkHostCode(state.code);
+      rememberHostSignIn(linked.hostSignInUrl, linked.hostName);
       router.replace(linked.returnPath || "/dashboard");
       router.refresh();
     } catch (cause) {

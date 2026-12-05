@@ -91,7 +91,8 @@ public class HostIntegrationController(SignedRequestReader signed, ProvisioningS
         hostName = r.HostName,
         displayName = r.DisplayName,
         workspaceName = r.WorkspaceName,
-        me = r.Me
+        me = r.Me,
+        hostSignInUrl = r.HostSignInUrl
     };
 
     private IActionResult NoStore(IActionResult result)
