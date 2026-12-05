@@ -35,6 +35,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // TODO(Task 8): open ShortcutsDialog on "?" (only when !typing) once Task 8
+      // creates it. Do not inline a second dialog here.
+
       if (!typing && event.key === "/" && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
         setPaletteOpen(true);
