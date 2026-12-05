@@ -36,9 +36,11 @@ const groupIcons: Record<string, React.ReactNode> = {
 export function CommandPalette({
   open,
   onOpenChange,
+  onOpenShortcuts,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenShortcuts?: () => void;
 }) {
   const router = useRouter();
   const { me } = useWorkspace();
@@ -196,8 +198,20 @@ export function CommandPalette({
               <span className="flex items-center gap-1"><KeyHint>↑</KeyHint><KeyHint>↓</KeyHint> navigate</span>
               <span className="flex items-center gap-1"><KeyHint>↵</KeyHint> open</span>
             </span>
-            <span className="flex items-center gap-1">
-              <Plus className="size-3" /> create from any page
+            <span className="flex items-center gap-2">
+              <span className="hidden items-center gap-1 sm:flex">
+                <Plus className="size-3" /> create from any page
+              </span>
+              {onOpenShortcuts ? (
+                <button
+                  type="button"
+                  onClick={onOpenShortcuts}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                >
+                  <KeyHint>?</KeyHint>
+                  Keyboard shortcuts
+                </button>
+              ) : null}
             </span>
           </div>
         </DialogPrimitive.Content>
