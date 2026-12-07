@@ -54,16 +54,61 @@ public class ContactWorkspaceIntegrationTests(HelixApiFixture fixture)
                 Priority = "Normal",
                 ContactId = contact.Id
             };
+            var pendingTicket = new Ticket
+            {
+                OrganizationId = organization.Id,
+                Number = $"T-CT-{tag}-P",
+                Subject = "Contact pending ticket",
+                Status = TicketStatus.Pending,
+                Priority = "Normal",
+                ContactId = contact.Id
+            };
+            var resolvedTicket = new Ticket
+            {
+                OrganizationId = organization.Id,
+                Number = $"T-CT-{tag}-R",
+                Subject = "Contact resolved ticket",
+                Status = TicketStatus.Resolved,
+                Priority = "Normal",
+                ContactId = contact.Id
+            };
+            var wonDeal = new Deal
+            {
+                OrganizationId = organization.Id,
+                PrimaryContactId = contact.Id,
+                Name = $"Contact won deal {tag}",
+                Amount = 500m,
+                Currency = CurrencyCatalog.Default,
+                PipelineId = pipeline.Id,
+                StageId = pipeline.Stages.First(s => s.IsWon).Id,
+                Status = DealStatus.Won,
+                ClosedAt = now.AddDays(-3),
+                OwnerId = admin.Id
+            };
             var outbound = new EmailMessage
             {
                 OrganizationId = organization.Id,
                 Direction = EmailDirection.Outbound,
                 Status = EmailStatus.Sent,
                 FromAddress = "avery@helixcrm.dev",
-                ToAddress = contactEmail,
+                // Deliberately not the contact's address: this row must match by ContactId.
+                ToAddress = $"someone.else.{tag}@example.test",
                 Subject = "Outbound to the contact",
                 ContactId = contact.Id,
                 SentAt = now.AddMinutes(-30)
+            };
+            var outboundViaRelation = new EmailMessage
+            {
+                OrganizationId = organization.Id,
+                Direction = EmailDirection.Outbound,
+                Status = EmailStatus.Sent,
+                FromAddress = "avery@helixcrm.dev",
+                ToAddress = $"anyone.{tag}@example.test",
+                Subject = "Outbound linked by relation",
+                ContactId = null,
+                RelatedType = EntityTypes.Contact,
+                RelatedId = contact.Id,
+                SentAt = now.AddMinutes(-60)
             };
 
             // Inbound matched only by the contact's email address, lower-cased and
@@ -81,9 +126,9 @@ public class ContactWorkspaceIntegrationTests(HelixApiFixture fixture)
             };
 
             db.Contacts.Add(contact);
-            db.Deals.Add(openDeal);
-            db.Tickets.Add(openTicket);
-            db.EmailMessages.AddRange(outbound, inbound);
+            db.Deals.AddRange(openDeal, wonDeal);
+            db.Tickets.AddRange(openTicket, pendingTicket, resolvedTicket);
+            db.EmailMessages.AddRange(outbound, outboundViaRelation, inbound);
             await db.SaveChangesAsync();
 
             contactId = contact.Id;
@@ -103,13 +148,17 @@ public class ContactWorkspaceIntegrationTests(HelixApiFixture fixture)
         var kpis = root.GetProperty("kpis");
         Assert.Equal(1, kpis.GetProperty("openDeals").GetInt32());
         Assert.Equal(100m, kpis.GetProperty("openPipeline").GetDecimal());
-        Assert.Equal(1, kpis.GetProperty("openTickets").GetInt32());
+        // Open + Pending count; the Resolved ticket must not.
+        Assert.Equal(2, kpis.GetProperty("openTickets").GetInt32());
         Assert.NotEqual(JsonValueKind.Null, kpis.GetProperty("lastActivityAt").ValueKind);
 
         var emails = root.GetProperty("emails").EnumerateArray().ToList();
         Assert.Contains(emails, e =>
             e.GetProperty("direction").GetString() == EmailDirection.Outbound
             && e.GetProperty("subject").GetString() == "Outbound to the contact");
+        Assert.Contains(emails, e =>
+            e.GetProperty("direction").GetString() == EmailDirection.Outbound
+            && e.GetProperty("subject").GetString() == "Outbound linked by relation");
         Assert.Contains(emails, e =>
             e.GetProperty("direction").GetString() == EmailDirection.Inbound
             && e.GetProperty("subject").GetString() == "Inbound from the contact"

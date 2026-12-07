@@ -91,7 +91,7 @@ public static class AccountWorkspaceQueries
         var ticketIds = ticketRows.Select(t => t.Id).ToList();
 
         return await EmailRefsAsync(
-            db, AccountEmails(db, accountId, contactIds, contactEmails, ticketIds), EmailCap);
+            db, AccountEmails(db, accountId, contactIds, contactEmails, ticketIds), EmailCap, accountId);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public static class AccountWorkspaceQueries
     /// ticket/contact enrichment.
     /// </summary>
     public static async Task<List<AccountsController.EmailRefDto>> EmailRefsAsync(
-        HelixDbContext db, IQueryable<EmailMessage> query, int cap)
+        HelixDbContext db, IQueryable<EmailMessage> query, int cap, Guid? ticketScopeAccountId = null)
     {
         var rows = await query
             .OrderByDescending(e => e.ReceivedAt ?? e.SentAt ?? e.CreatedAt)
@@ -146,7 +146,8 @@ public static class AccountWorkspaceQueries
         var ticketNumbers = ticketIds.Count == 0
             ? new Dictionary<Guid, string>()
             : (await db.Tickets.AsNoTracking()
-                    .Where(t => ticketIds.Contains(t.Id))
+                    .Where(t => ticketIds.Contains(t.Id)
+                        && (ticketScopeAccountId == null || t.AccountId == ticketScopeAccountId))
                     .Select(t => new { t.Id, t.Number })
                     .ToListAsync())
                 .ToDictionary(t => t.Id, t => t.Number);
