@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Cable, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
+import { useHostSignIn } from "@/lib/hostSignIn";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
 import type { Me } from "@/lib/types";
@@ -18,6 +19,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const host = useHostSignIn();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -194,6 +196,16 @@ function LoginForm() {
               <ArrowRight className="size-4" />
             </Button>
           </form>
+
+          {host ? (
+            <a
+              href={host.url}
+              className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface text-[13px] font-medium text-foreground transition-colors hover:border-border-strong hover:bg-surface-2"
+            >
+              Continue with {host.name}
+              <ArrowRight className="size-4" />
+            </a>
+          ) : null}
 
           <div className="mt-8">
             <div className="flex items-center gap-3">

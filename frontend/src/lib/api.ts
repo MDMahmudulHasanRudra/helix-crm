@@ -22,6 +22,7 @@ import type {
   EmailMessage,
   EmailStatusSummary,
   EmailSuppression,
+  HostSignIn,
   InvoiceDetail,
   InvoiceListItem,
   InvoiceSummary,
@@ -107,6 +108,24 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   return payload as T;
 }
 
+/** Presents the host platform's one-time code. A sign-in code starts the session; a link code asks to link first. */
+export function redeemHostCode(code: string) {
+  return api<HostSignIn>("/integrations/sso/exchange", {
+    method: "POST",
+    body: { code },
+    redirectOnUnauthorized: false,
+  });
+}
+
+/** Completes a link once the person has signed in to the CRM themselves. */
+export function linkHostCode(code: string) {
+  return api<HostSignIn>("/integrations/sso/link", {
+    method: "POST",
+    body: { code },
+    redirectOnUnauthorized: false,
+  });
+}
+
 export const fetcher = <T,>(path: string) => api<T>(path);
 
 function useResource<T>(path: string | null, config?: SWRConfiguration<T>) {
@@ -127,9 +146,12 @@ export function useDashboard() {
 
 export function useAccounts(
   params: Record<string, string | number | undefined | null> = {},
-  config?: SWRConfiguration<Paged<AccountListItem>>,
+  options: { enabled?: boolean; config?: SWRConfiguration<Paged<AccountListItem>> } = {},
 ) {
-  return useResource<Paged<AccountListItem>>(`/accounts${query(params)}`, config);
+  return useResource<Paged<AccountListItem>>(
+    options.enabled === false ? null : `/accounts${query(params)}`,
+    options.config,
+  );
 }
 
 export function useAccount(id?: string | null) {
@@ -138,9 +160,12 @@ export function useAccount(id?: string | null) {
 
 export function useContacts(
   params: Record<string, string | number | undefined | null> = {},
-  config?: SWRConfiguration<Paged<ContactListItem>>,
+  options: { enabled?: boolean; config?: SWRConfiguration<Paged<ContactListItem>> } = {},
 ) {
-  return useResource<Paged<ContactListItem>>(`/contacts${query(params)}`, config);
+  return useResource<Paged<ContactListItem>>(
+    options.enabled === false ? null : `/contacts${query(params)}`,
+    options.config,
+  );
 }
 
 export function useContact(id?: string | null) {
@@ -161,9 +186,12 @@ export function useBoard(params: Record<string, string | number | undefined | nu
 
 export function useDeals(
   params: Record<string, string | number | undefined | null> = {},
-  config?: SWRConfiguration<Paged<DealListItem>>,
+  options: { enabled?: boolean; config?: SWRConfiguration<Paged<DealListItem>> } = {},
 ) {
-  return useResource<Paged<DealListItem>>(`/deals${query(params)}`, config);
+  return useResource<Paged<DealListItem>>(
+    options.enabled === false ? null : `/deals${query(params)}`,
+    options.config,
+  );
 }
 
 export function useDeal(id?: string | null) {
@@ -222,8 +250,13 @@ export function useAutomations() {
   return useResource<AutomationRule[]>("/automations");
 }
 
-export function useEmailAccounts(config?: SWRConfiguration<EmailAccount[]>) {
-  return useResource<EmailAccount[]>("/email/accounts", config);
+export function useEmailAccounts(
+  options: { enabled?: boolean; config?: SWRConfiguration<EmailAccount[]> } = {},
+) {
+  return useResource<EmailAccount[]>(
+    options.enabled === false ? null : "/email/accounts",
+    options.config,
+  );
 }
 
 export function useEmailStatus() {
