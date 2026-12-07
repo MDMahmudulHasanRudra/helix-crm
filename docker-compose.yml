@@ -25,7 +25,9 @@ services:
     container_name: helix-api
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
+      # Production by default. For local development against the seeded demo workspace,
+      # set ASPNETCORE_ENVIRONMENT=Development in .env so the dev database password is accepted.
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_URLS: http://+:8080
       # The API refuses to start in Production without a real database password and a unique JWT key.
       ConnectionStrings__Default: Host=db;Port=5432;Database=helix_crm;Username=helix;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (openssl rand -hex 24)}
