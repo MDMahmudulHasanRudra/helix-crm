@@ -43,7 +43,7 @@
 - **Timeline model:** a discriminated union built on the client from the aggregate response. No timeline table.
 - **Notes:** `Activity` with `Type = "Note"`; no `Note` entity.
 - **Files:** the existing `AttachmentsController` (`/api/v1/attachments`) is the only file API; the frontend gets its first attachment UI.
-- **Health:** a deterministic label (`Healthy | Watch | At risk`) computed on the backend from data freshness, SLA-breached open tickets and overdue invoices, so account lists and the workspace agree. Unit-tested.
+- **Health:** a deterministic label (`Healthy | Watch | At risk`) computed on the backend from data freshness, urgent (`Priority == "Urgent"`) open tickets and canonically overdue invoices, so every surface that shows health agrees. Unit-tested.
 - **Contact 360:** lighter page (identity, account context, KPIs, Deals, Tickets, Activity & Comms, Files, Notes); no separate aggregate endpoint — extend `GET /api/v1/contacts/{id}` additively.
 - **Guide "seen" state** stays `localStorage` (design allows Phase 1 or 2; moving it server-side is not worth a schema change yet).
 
@@ -102,7 +102,7 @@ public record AttachmentRefDto(Guid Id, string FileName, string ContentType, lon
     string UploadedByName, DateTime CreatedAt);
 public record EmailRefDto(Guid Id, string Direction, string Status, string Subject,
     string FromAddress, string ToAddress, string? ContactName, DateTime? SentAt,
-    DateTime? ReceivedAt, Guid? TicketId, string? TicketNumber);
+    DateTime? ReceivedAt, Guid? TicketId, string? TicketNumber, DateTime CreatedAt);
 public record AccountKpisDto(decimal OpenPipeline, int OpenDealCount, decimal WonRevenue,
     decimal OutstandingAr, int OpenTicketCount, int UrgentTicketCount, DateTime? LastActivityAt);
 public record AccountHealthDto(string Label, int Score, string[] Reasons);

@@ -26,9 +26,10 @@ public static class AccountWorkspaceQueries
             .ToListAsync();
 
     /// <summary>
-    /// Canonical overdue definition, matching the invoices summary endpoint: past
-    /// due, not paid or cancelled, and still carrying a balance. Kept separate from
-    /// the capped invoice list so health never derives from a truncated page.
+    /// Canonical overdue definition: past due, not paid or cancelled, and still
+    /// carrying a balance (the invoices summary also treats past-due as overdue;
+    /// this adds the balance guard). Kept separate from the capped invoice list so
+    /// health never derives from a truncated page.
     /// </summary>
     public static Task<int> OverdueInvoiceCountAsync(HelixDbContext db, Guid accountId)
     {
@@ -186,6 +187,7 @@ public static class AccountWorkspaceQueries
         db.Contacts.AsNoTracking()
             .Where(c => c.AccountId == accountId && c.Email != null && c.Email != "")
             .Select(c => c.Email!.ToLower())
+            .Distinct()
             .ToListAsync();
 
     private static async Task<DateTime?> LastEmailAtAsync(HelixDbContext db, Guid accountId)
