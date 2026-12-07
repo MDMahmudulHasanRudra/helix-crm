@@ -42,10 +42,10 @@ public static class AccountWorkspaceQueries
     }
 
     public static async Task<List<AccountsController.AttachmentRefDto>> AttachmentsAsync(
-        HelixDbContext db, Guid accountId)
+        HelixDbContext db, Guid relatedId, string relatedType = EntityTypes.Account)
     {
         var rows = await db.Attachments.AsNoTracking()
-            .Where(a => a.RelatedType == EntityTypes.Account && a.RelatedId == accountId)
+            .Where(a => a.RelatedType == relatedType && a.RelatedId == relatedId)
             .OrderByDescending(a => a.CreatedAt)
             .Take(AttachmentCap)
             .Select(a => new { a.Id, a.FileName, a.ContentType, a.SizeBytes, a.CreatedById, a.CreatedAt })
@@ -74,7 +74,13 @@ public static class AccountWorkspaceQueries
             r.CreatedAt)).ToList();
     }
 
-    public static async Task<List<AccountsController.EmailRefDto>> EmailsAsync(HelixDbContext db, Guid accountId)
+    public static Task<List<AccountsController.EmailRefDto>> EmailsAsync(HelixDbContext db, Guid accountId)
+    {
+        return EmailRefsAsync(db, accountId);
+    }
+
+    private static async Task<List<AccountsController.EmailRefDto>> EmailRefsAsync(
+        HelixDbContext db, Guid accountId)
     {
         var contactIds = await ContactIdsAsync(db, accountId);
         var contactEmails = await ContactEmailsAsync(db, accountId);
@@ -83,11 +89,22 @@ public static class AccountWorkspaceQueries
             .Select(t => new { t.Id, t.Number })
             .ToListAsync();
         var ticketIds = ticketRows.Select(t => t.Id).ToList();
-        var ticketNumbers = ticketRows.ToDictionary(t => t.Id, t => t.Number);
 
-        var rows = await AccountEmails(db, accountId, contactIds, contactEmails, ticketIds)
+        return await EmailRefsAsync(
+            db, AccountEmails(db, accountId, contactIds, contactEmails, ticketIds), EmailCap);
+    }
+
+    /// <summary>
+    /// Orders, caps, deduplicates and projects an already-filtered email query.
+    /// Shared by the account and contact workspaces so both agree on ordering and
+    /// ticket/contact enrichment.
+    /// </summary>
+    public static async Task<List<AccountsController.EmailRefDto>> EmailRefsAsync(
+        HelixDbContext db, IQueryable<EmailMessage> query, int cap)
+    {
+        var rows = await query
             .OrderByDescending(e => e.ReceivedAt ?? e.SentAt ?? e.CreatedAt)
-            .Take(EmailCap)
+            .Take(cap)
             .Select(e => new
             {
                 e.Id,
@@ -120,6 +137,19 @@ public static class AccountWorkspaceQueries
                     .Select(c => new { c.Id, c.FirstName, c.LastName })
                     .ToListAsync())
                 .ToDictionary(c => c.Id, c => $"{c.FirstName} {c.LastName}".Trim());
+
+        var ticketIds = emails
+            .Where(e => e.RelatedType == EntityTypes.Ticket && e.RelatedId.HasValue)
+            .Select(e => e.RelatedId!.Value)
+            .Distinct()
+            .ToList();
+        var ticketNumbers = ticketIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (await db.Tickets.AsNoTracking()
+                    .Where(t => ticketIds.Contains(t.Id))
+                    .Select(t => new { t.Id, t.Number })
+                    .ToListAsync())
+                .ToDictionary(t => t.Id, t => t.Number);
 
         return emails.Select(e =>
         {

@@ -1,6 +1,7 @@
 using HelixCrm.Api.Common;
 using HelixCrm.Api.Data;
 using HelixCrm.Api.Domain;
+using HelixCrm.Api.Features.Accounts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,14 @@ public class ContactsController(HelixDbContext db) : ControllerBase
         Guid? OwnerId, string? OwnerName, string? OwnerAvatarUrl, string? LinkedInUrl, string? City,
         string? Country, string? Notes, bool IsPrimary, string[] Tags, DateTime CreatedAt, DateTime UpdatedAt,
         List<DealRefDto> Deals, List<ActivityDto> Activities, List<TicketRefDto> Tickets,
-        List<CustomFieldValueDto> CustomFields, List<AuditDto> Audit);
+        List<CustomFieldValueDto> CustomFields, List<AuditDto> Audit,
+        List<AccountsController.EmailRefDto> Emails,
+        List<AccountsController.AttachmentRefDto> Attachments, ContactKpisDto Kpis);
+
+    public record ContactKpisDto(int OpenDeals, decimal OpenPipeline, int OpenTickets,
+        DateTime? LastActivityAt);
+
+    private const int ContactEmailCap = 100;
 
     private IQueryable<Contact> Filtered(string? search, Guid? ownerId, Guid? accountId, string? tag)
     {
@@ -129,6 +137,12 @@ public class ContactsController(HelixDbContext db) : ControllerBase
 
         var customFields = await CustomFieldHelper.ValuesAsync(db, EntityTypes.Contact, contact.CustomDataJson);
 
+        var emails = await AccountWorkspaceQueries.EmailRefsAsync(
+            db, ContactEmails(contact), ContactEmailCap);
+        var attachments = await AccountWorkspaceQueries.AttachmentsAsync(
+            db, contact.Id, EntityTypes.Contact);
+        var kpis = await ContactKpisAsync(contact);
+
         return Ok(new ContactDetailDto(
             contact.Id, contact.FirstName, contact.LastName, contact.FullName, contact.Email, contact.Phone,
             contact.Mobile, contact.Title, contact.Department, contact.AccountId, contact.Account?.Name,
@@ -136,7 +150,49 @@ public class ContactsController(HelixDbContext db) : ControllerBase
             contact.City, contact.Country, contact.Notes, contact.IsPrimary,
             Json.StringList(contact.TagsJson).ToArray(), contact.CreatedAt, contact.UpdatedAt,
             deals, activities.Select(a => SharedMapper.Activity(a, a.Owner)).ToList(), tickets, customFields,
-            audit.Select(SharedMapper.Audit).ToList()));
+            audit.Select(SharedMapper.Audit).ToList(), emails, attachments, kpis));
+    }
+
+    /// <summary>
+    /// Outbound mail is linked to the contact directly or through a Contact relation.
+    /// Inbound mail is derived (no schema change) via the contact id or a sender
+    /// address that matches the contact's email, case-insensitively.
+    /// </summary>
+    private IQueryable<EmailMessage> ContactEmails(Contact contact)
+    {
+        var contactId = contact.Id;
+        var email = contact.Email?.Trim().ToLowerInvariant();
+        var hasEmail = !string.IsNullOrEmpty(email);
+
+        return db.EmailMessages.AsNoTracking().Where(e =>
+            (e.Direction == EmailDirection.Outbound
+                && (e.ContactId == contactId
+                    || (e.RelatedType == EntityTypes.Contact && e.RelatedId == contactId)))
+            || (e.Direction == EmailDirection.Inbound
+                && (e.ContactId == contactId
+                    || (hasEmail && e.FromAddress.ToLower() == email))));
+    }
+
+    private async Task<ContactKpisDto> ContactKpisAsync(Contact contact)
+    {
+        var openDeals = db.Deals.AsNoTracking()
+            .Where(d => d.PrimaryContactId == contact.Id && d.Status == DealStatus.Open);
+        var openDealCount = await openDeals.CountAsync();
+        var openPipeline = await openDeals.SumAsync(d => (decimal?)d.Amount) ?? 0m;
+
+        var openTicketCount = await db.Tickets.AsNoTracking()
+            .CountAsync(t => t.ContactId == contact.Id
+                && (t.Status == TicketStatus.Open || t.Status == TicketStatus.Pending));
+
+        var lastActivityAt = await db.Activities.AsNoTracking()
+            .Where(a => a.RelatedType == EntityTypes.Contact && a.RelatedId == contact.Id)
+            .MaxAsync(a => (DateTime?)a.CreatedAt);
+        var lastEmailAt = await ContactEmails(contact)
+            .MaxAsync(e => (DateTime?)(e.ReceivedAt ?? e.SentAt ?? e.CreatedAt));
+        if (lastEmailAt is not null && (lastActivityAt is null || lastEmailAt > lastActivityAt))
+            lastActivityAt = lastEmailAt;
+
+        return new ContactKpisDto(openDealCount, openPipeline, openTicketCount, lastActivityAt);
     }
 
     [HttpPost]
