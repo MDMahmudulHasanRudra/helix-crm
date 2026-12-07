@@ -227,7 +227,7 @@ export function filterTimeline(items: TimelineItem[], filter: "all" | "activity"
 - **Header:** monogram/logo, name, status, tags, domain, industry, location, owner, health pill with `InfoTip` explaining the reasons.
 - **Quick actions:** Log activity · Email · Call · Schedule · New deal · New quote · New invoice · New ticket. Actions deep-link with `?accountId=` (or open the existing dialogs) and are hidden when their module is disabled.
 - **KPI row:** Open pipeline · Won revenue · Outstanding AR · Open tickets, each `money()`-formatted with the workspace currency and an `InfoTip` defining it.
-- **Tabs:** Overview · Deals · Quotes & Invoices · Tickets · Activity & Comms · Files · Notes · People. Tabs use `TabsList/TabsTrigger/TabsContent` with counts; the tab list scrolls horizontally on small screens.
+- **Tabs:** Overview · Deals · Quotes & Invoices · Tickets · Activity & Comms · People. (The **Files** and **Notes** tabs are added by Tasks 5 and 6; do not import components that do not exist yet.) Tabs use `TabsList/TabsTrigger/TabsContent` with counts; the tab list scrolls horizontally on small screens.
 - **Activity & Comms:** `<Timeline items={buildTimeline(...)} />` with filter chips (All / Activity / Email / Note) and a teaching empty state.
 - **Right rail:** Relationship, Custom fields, Quick actions, Health reasons.
 - **Loading/empty/error:** skeleton mirrors the final layout; each tab has a teaching empty state with its primary action.
@@ -245,7 +245,7 @@ export function filterTimeline(items: TimelineItem[], filter: "all" | "activity"
 **Files:**
 - Create: `frontend/src/components/shared/files-panel.tsx`
 - Modify: `frontend/src/lib/api.ts` — `useAttachments(relatedType, relatedId, options?)`, `uploadAttachment(file, relatedType, relatedId)`, `deleteAttachment(id)`.
-- Modify: `frontend/src/components/accounts/workspace-tabs.tsx`, `frontend/src/components/contacts/contact-workspace.tsx`
+- Modify: `frontend/src/components/accounts/workspace-tabs.tsx`
 
 **Behavior:**
 - Drag-and-drop + keyboard-reachable "Choose file" input; accepts the same types the backend accepts; shows per-file progress state.
@@ -255,7 +255,7 @@ export function filterTimeline(items: TimelineItem[], filter: "all" | "activity"
 
 - [ ] **Step 1: Add the API helpers** (multipart upload through the existing endpoint; `mutate` the attachments key on success).
 - [ ] **Step 2: Build `FilesPanel`** with accessible labels and a busy state.
-- [ ] **Step 3: Wire into both workspaces** and gate on the Documents/attachments module if one exists.
+- [ ] **Step 3: Wire into the account workspace** and gate on the Documents/attachments module if one exists. (Task 7 wires the same panel into the contact workspace.)
 - [ ] **Step 4: Verify** — tests/lint/build; manual upload/download/delete against Docker.
 - [ ] **Step 5: Commit** `feat(frontend): files tab on client and contact workspaces`.
 
@@ -265,7 +265,7 @@ export function filterTimeline(items: TimelineItem[], filter: "all" | "activity"
 
 **Files:**
 - Create: `frontend/src/components/shared/notes-panel.tsx`
-- Modify: `frontend/src/components/accounts/workspace-tabs.tsx`, `frontend/src/components/contacts/contact-workspace.tsx`, `frontend/src/components/shared/activity-dialog.tsx`
+- Modify: `frontend/src/components/accounts/workspace-tabs.tsx`, `frontend/src/components/shared/activity-dialog.tsx`
 
 **Behavior:**
 - Composer: textarea + "Add note"; posts an `Activity` with `type: "Note"`, `relatedType`, `relatedId`, `subject` derived from the first line.
@@ -274,7 +274,7 @@ export function filterTimeline(items: TimelineItem[], filter: "all" | "activity"
 
 - [ ] **Step 1: Add a preset mode to `ActivityDialog`** (`defaultType="Note"`, submit label "Add note") instead of a second form implementation.
 - [ ] **Step 2: Build `NotesPanel`** on top of the activities API filtered by `type=Note`.
-- [ ] **Step 3: Wire both workspaces + guide entry.**
+- [ ] **Step 3: Wire the account workspace + guide entry.** (Task 7 wires the same panel into the contact workspace.)
 - [ ] **Step 4: Verify + commit** `feat(frontend): notes tab backed by activities`.
 
 ---
