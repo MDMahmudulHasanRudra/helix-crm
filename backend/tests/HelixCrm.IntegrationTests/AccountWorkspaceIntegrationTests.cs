@@ -114,7 +114,7 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
                 AccountId = account.Id,
                 ContactId = contact.Id,
                 Number = $"INV-WS-{tag}-3",
-                Status = InvoiceStatus.Overdue,
+                Status = InvoiceStatus.Sent,
                 IssueDate = now.AddDays(-40),
                 DueDate = now.AddDays(-10),
                 Currency = CurrencyCatalog.Default,
@@ -136,18 +136,34 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
                 ContactId = contact.Id
             };
 
+            // Ticket-linked inbound: no contact link and a sender that is NOT a
+            // contact email, so it can only be derived through the ticket.
             var inbound = new EmailMessage
             {
                 OrganizationId = organization.Id,
                 Direction = EmailDirection.Inbound,
                 Status = EmailStatus.Received,
-                FromAddress = $"wanda.{tag}@example.test",
+                FromAddress = $"visitor.{tag}@example.test",
                 ToAddress = "support@northstar.test",
                 Subject = "Re: where is my order",
                 RelatedType = EntityTypes.Ticket,
                 RelatedId = ticket.Id,
-                ContactId = contact.Id,
+                ContactId = null,
                 ReceivedAt = now.AddMinutes(-5)
+            };
+
+            // Inbound matched only by the contact's email address: no ticket link,
+            // no contact id, no account link.
+            var contactInbound = new EmailMessage
+            {
+                OrganizationId = organization.Id,
+                Direction = EmailDirection.Inbound,
+                Status = EmailStatus.Review,
+                FromAddress = $"wanda.{tag}@example.test",
+                ToAddress = "support@northstar.test",
+                Subject = "Question from a contact",
+                ContactId = null,
+                ReceivedAt = now.AddMinutes(-4)
             };
 
             var outbound = new EmailMessage
@@ -162,6 +178,49 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
                 RelatedId = account.Id,
                 ContactId = contact.Id,
                 SentAt = now.AddMinutes(-30)
+            };
+
+            // A second account in the SAME organization. Its mail must never leak
+            // into the first account's workspace.
+            var otherAccount = new Account
+            {
+                OrganizationId = organization.Id,
+                Name = $"Other Workspace Account {tag}",
+                Status = "Active",
+                OwnerId = admin.Id
+            };
+            var otherContact = new Contact
+            {
+                OrganizationId = organization.Id,
+                FirstName = "Owen",
+                LastName = "Other",
+                Email = $"other.{tag}@example.test",
+                AccountId = otherAccount.Id,
+                OwnerId = admin.Id,
+                IsPrimary = true
+            };
+            var otherInbound = new EmailMessage
+            {
+                OrganizationId = organization.Id,
+                Direction = EmailDirection.Inbound,
+                Status = EmailStatus.Review,
+                FromAddress = $"other.{tag}@example.test",
+                ToAddress = "support@northstar.test",
+                Subject = "Other account inbound",
+                ReceivedAt = now.AddMinutes(-3)
+            };
+            var otherOutbound = new EmailMessage
+            {
+                OrganizationId = organization.Id,
+                Direction = EmailDirection.Outbound,
+                Status = EmailStatus.Sent,
+                FromAddress = "avery@helixcrm.dev",
+                ToAddress = $"other.{tag}@example.test",
+                Subject = "Other account outbound",
+                RelatedType = EntityTypes.Account,
+                RelatedId = otherAccount.Id,
+                ContactId = otherContact.Id,
+                SentAt = now.AddMinutes(-2)
             };
 
             var attachment = new Attachment
@@ -179,11 +238,13 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
             };
 
             db.Accounts.Add(account);
+            db.Accounts.Add(otherAccount);
             db.Contacts.Add(contact);
+            db.Contacts.Add(otherContact);
             db.Deals.AddRange(openDeal, wonDeal);
             db.Invoices.AddRange(paidInvoice, sentInvoice, overdueInvoice);
             db.Tickets.Add(ticket);
-            db.EmailMessages.AddRange(inbound, outbound);
+            db.EmailMessages.AddRange(inbound, contactInbound, outbound, otherInbound, otherOutbound);
             db.Attachments.Add(attachment);
             await db.SaveChangesAsync();
 
@@ -214,12 +275,29 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
         Assert.Equal(3, invoices.Count);
 
         var emails = root.GetProperty("emails").EnumerateArray().ToList();
+
+        // Ticket-derived inbound: no contact link, sender is not a contact email.
         Assert.Contains(emails, e =>
             e.GetProperty("direction").GetString() == EmailDirection.Inbound
+            && e.GetProperty("subject").GetString() == "Re: where is my order"
             && e.GetProperty("ticketNumber").GetString() == ticketNumber);
+
+        // Contact-email-derived inbound: no ticket link at all.
+        Assert.Contains(emails, e =>
+            e.GetProperty("direction").GetString() == EmailDirection.Inbound
+            && e.GetProperty("subject").GetString() == "Question from a contact"
+            && e.GetProperty("ticketId").ValueKind == JsonValueKind.Null);
+
         Assert.Contains(emails, e =>
             e.GetProperty("direction").GetString() == EmailDirection.Outbound
             && e.GetProperty("subject").GetString() == "Your proposal");
+
+        // Another account's mail in the same org must not leak in.
+        Assert.DoesNotContain(emails, e =>
+            e.GetProperty("subject").GetString() is "Other account inbound" or "Other account outbound");
+
+        // Every email carries a timestamp for the timeline.
+        Assert.All(emails, e => Assert.NotEqual(JsonValueKind.Undefined, e.GetProperty("createdAt").ValueKind));
 
         var attachments = root.GetProperty("attachments").EnumerateArray().ToList();
         Assert.Single(attachments);
@@ -228,7 +306,7 @@ public class AccountWorkspaceIntegrationTests(HelixApiFixture fixture)
 
         var health = root.GetProperty("health");
         Assert.Equal(75, health.GetProperty("score").GetInt32());
-        Assert.Equal("Healthy", health.GetProperty("label").GetString());
+        Assert.Equal("Watch", health.GetProperty("label").GetString());
         var reasons = health.GetProperty("reasons").EnumerateArray().Select(r => r.GetString()).ToList();
         Assert.Contains("Urgent tickets open", reasons);
         Assert.Contains("Overdue invoices", reasons);

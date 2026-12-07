@@ -12,6 +12,7 @@ public static class AccountHealth
     public const string AtRisk = "At risk";
 
     public const string StaleReason = "Data is stale";
+    public const string FreshnessReason = "Data needs refreshing";
     public const string UrgentTicketsReason = "Urgent tickets open";
     public const string OverdueInvoicesReason = "Overdue invoices";
 
@@ -54,7 +55,18 @@ public static class AccountHealth
         }
 
         score = Math.Clamp(score, 0, 100);
-        var label = score >= HealthyFloor ? Healthy : score >= WatchFloor ? Watch : AtRisk;
+
+        // A label below Healthy must always explain itself. When only freshness is
+        // pulling the score down, say so.
+        if (reasons.Count == 0 && freshness < HealthyFloor)
+            reasons.Add(FreshnessReason);
+
+        // Any risk reason caps the label at Watch even if the score still looks good.
+        var label = score < WatchFloor
+            ? AtRisk
+            : score < HealthyFloor || reasons.Count > 0
+                ? Watch
+                : Healthy;
 
         return new AccountHealthResult(label, score, reasons.ToArray());
     }

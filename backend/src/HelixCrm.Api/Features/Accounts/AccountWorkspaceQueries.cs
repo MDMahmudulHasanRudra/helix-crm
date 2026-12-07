@@ -12,16 +12,33 @@ namespace HelixCrm.Api.Features.Accounts;
 public static class AccountWorkspaceQueries
 {
     public const int EmailCap = 200;
-    public const int AttachmentCap = 100;
+    public const int AttachmentCap = 200;
+    public const int InvoiceCap = 200;
 
     public static Task<List<AccountsController.InvoiceRefDto>> InvoicesAsync(HelixDbContext db, Guid accountId) =>
         db.Invoices.AsNoTracking()
             .Where(i => i.AccountId == accountId)
             .OrderByDescending(i => i.IssueDate)
+            .Take(InvoiceCap)
             .Select(i => new AccountsController.InvoiceRefDto(
                 i.Id, i.Number, i.Status, i.Total, i.AmountPaid, i.BalanceDue,
                 i.Currency, i.IssueDate, i.DueDate))
             .ToListAsync();
+
+    /// <summary>
+    /// Canonical overdue definition, matching the invoices summary endpoint: past
+    /// due, not paid or cancelled, and still carrying a balance. Kept separate from
+    /// the capped invoice list so health never derives from a truncated page.
+    /// </summary>
+    public static Task<int> OverdueInvoiceCountAsync(HelixDbContext db, Guid accountId)
+    {
+        var now = DateTime.UtcNow;
+        return db.Invoices.AsNoTracking()
+            .CountAsync(i => i.AccountId == accountId
+                && i.DueDate != null && i.DueDate < now
+                && i.Status != InvoiceStatus.Paid && i.Status != InvoiceStatus.Cancelled
+                && i.BalanceDue > 0);
+    }
 
     public static async Task<List<AccountsController.AttachmentRefDto>> AttachmentsAsync(
         HelixDbContext db, Guid accountId)
@@ -59,6 +76,7 @@ public static class AccountWorkspaceQueries
     public static async Task<List<AccountsController.EmailRefDto>> EmailsAsync(HelixDbContext db, Guid accountId)
     {
         var contactIds = await ContactIdsAsync(db, accountId);
+        var contactEmails = await ContactEmailsAsync(db, accountId);
         var ticketRows = await db.Tickets.AsNoTracking()
             .Where(t => t.AccountId == accountId)
             .Select(t => new { t.Id, t.Number })
@@ -66,7 +84,7 @@ public static class AccountWorkspaceQueries
         var ticketIds = ticketRows.Select(t => t.Id).ToList();
         var ticketNumbers = ticketRows.ToDictionary(t => t.Id, t => t.Number);
 
-        var rows = await AccountEmails(db, accountId, contactIds, ticketIds)
+        var rows = await AccountEmails(db, accountId, contactIds, contactEmails, ticketIds)
             .OrderByDescending(e => e.ReceivedAt ?? e.SentAt ?? e.CreatedAt)
             .Take(EmailCap)
             .Select(e => new
@@ -80,6 +98,7 @@ public static class AccountWorkspaceQueries
                 e.ContactId,
                 e.SentAt,
                 e.ReceivedAt,
+                e.CreatedAt,
                 e.RelatedType,
                 e.RelatedId
             })
@@ -113,7 +132,7 @@ public static class AccountWorkspaceQueries
 
             return new AccountsController.EmailRefDto(
                 e.Id, e.Direction, e.Status, e.Subject, e.FromAddress, e.ToAddress,
-                contactName, e.SentAt, e.ReceivedAt, ticketId, ticketNumber);
+                contactName, e.SentAt, e.ReceivedAt, ticketId, ticketNumber, e.CreatedAt);
         }).ToList();
     }
 
@@ -163,28 +182,40 @@ public static class AccountWorkspaceQueries
             .Select(c => c.Id)
             .ToListAsync();
 
+    private static Task<List<string>> ContactEmailsAsync(HelixDbContext db, Guid accountId) =>
+        db.Contacts.AsNoTracking()
+            .Where(c => c.AccountId == accountId && c.Email != null && c.Email != "")
+            .Select(c => c.Email!.ToLower())
+            .ToListAsync();
+
     private static async Task<DateTime?> LastEmailAtAsync(HelixDbContext db, Guid accountId)
     {
         var contactIds = await ContactIdsAsync(db, accountId);
+        var contactEmails = await ContactEmailsAsync(db, accountId);
         var ticketIds = await db.Tickets.AsNoTracking()
             .Where(t => t.AccountId == accountId)
             .Select(t => t.Id)
             .ToListAsync();
 
-        return await AccountEmails(db, accountId, contactIds, ticketIds)
+        return await AccountEmails(db, accountId, contactIds, contactEmails, ticketIds)
             .MaxAsync(e => (DateTime?)(e.ReceivedAt ?? e.SentAt ?? e.CreatedAt));
     }
 
     /// <summary>
     /// Outbound mail is linked directly to the account or to one of its contacts.
-    /// Inbound mail is derived (no schema change) by joining through the account's tickets.
+    /// Inbound mail is derived (no schema change) through the account's tickets,
+    /// its contacts, or a sender address that matches one of the contact emails.
     /// </summary>
     private static IQueryable<EmailMessage> AccountEmails(
-        HelixDbContext db, Guid accountId, IReadOnlyList<Guid> contactIds, IReadOnlyList<Guid> ticketIds) =>
+        HelixDbContext db, Guid accountId, IReadOnlyList<Guid> contactIds,
+        IReadOnlyList<string> contactEmails, IReadOnlyList<Guid> ticketIds) =>
         db.EmailMessages.AsNoTracking().Where(e =>
             (e.Direction == EmailDirection.Outbound
                 && ((e.RelatedType == EntityTypes.Account && e.RelatedId == accountId)
                     || (e.ContactId != null && contactIds.Contains(e.ContactId.Value))))
             || (e.Direction == EmailDirection.Inbound
-                && e.RelatedId != null && ticketIds.Contains(e.RelatedId.Value)));
+                && ((e.RelatedType == EntityTypes.Ticket && e.RelatedId != null
+                        && ticketIds.Contains(e.RelatedId.Value))
+                    || (e.ContactId != null && contactIds.Contains(e.ContactId.Value))
+                    || contactEmails.Contains(e.FromAddress.ToLower()))));
 }

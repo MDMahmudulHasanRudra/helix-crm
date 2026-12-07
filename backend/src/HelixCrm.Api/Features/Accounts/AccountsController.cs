@@ -47,7 +47,7 @@ public class AccountsController(HelixDbContext db) : ControllerBase
 
     public record EmailRefDto(Guid Id, string Direction, string Status, string Subject,
         string FromAddress, string ToAddress, string? ContactName, DateTime? SentAt,
-        DateTime? ReceivedAt, Guid? TicketId, string? TicketNumber);
+        DateTime? ReceivedAt, Guid? TicketId, string? TicketNumber, DateTime CreatedAt);
 
     public record AccountKpisDto(decimal OpenPipeline, int OpenDealCount, decimal WonRevenue,
         decimal OutstandingAr, int OpenTicketCount, int UrgentTicketCount, DateTime? LastActivityAt);
@@ -167,7 +167,7 @@ public class AccountsController(HelixDbContext db) : ControllerBase
         var attachments = await AccountWorkspaceQueries.AttachmentsAsync(db, id);
         var emails = await AccountWorkspaceQueries.EmailsAsync(db, id);
         var kpis = await AccountWorkspaceQueries.KpisAsync(db, id);
-        var overdueInvoices = invoices.Count(i => i.Status == InvoiceStatus.Overdue);
+        var overdueInvoices = await AccountWorkspaceQueries.OverdueInvoiceCountAsync(db, id);
         var health = AccountHealth.Compute(account.DataFreshnessScore, kpis.UrgentTicketCount, overdueInvoices);
 
         return Ok(new AccountDetailDto(
