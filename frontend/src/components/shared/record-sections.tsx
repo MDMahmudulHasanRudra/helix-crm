@@ -2,6 +2,7 @@
 
 import { History } from "lucide-react";
 import type { AuditEntry, CustomFieldValue } from "@/lib/types";
+import { useMoney } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { Card, CardHeader, EmptyState } from "@/components/ui/primitives";
 import { DetailField } from "@/components/ui/layout";
@@ -23,13 +24,14 @@ export function CustomFieldsCard({ fields }: { fields: CustomFieldValue[] }) {
 }
 
 export function CustomValue({ field }: { field: CustomFieldValue }) {
+  const { format } = useMoney();
   const value = field.value;
   if (!value) return <span className="text-faint">—</span>;
   if (field.fieldType === "date") return formatDate(value, "long");
   if (field.fieldType === "checkbox") return value === "true" ? "Yes" : "No";
   if (field.fieldType === "currency") {
     const numeric = Number(value);
-    return Number.isNaN(numeric) ? value : `$${numeric.toLocaleString()}`;
+    return Number.isNaN(numeric) ? value : format(numeric, { decimals: true });
   }
   return <span className="whitespace-pre-line">{value}</span>;
 }

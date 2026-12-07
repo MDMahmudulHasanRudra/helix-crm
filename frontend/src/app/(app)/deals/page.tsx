@@ -241,7 +241,7 @@ export default function DealsPage() {
         {accountId ? (
           <Badge tone="brand" className="gap-1.5">
             Filtered by account
-            <button type="button" onClick={() => setAccountId("")} aria-label="Clear account filter" className="text-brand/70 hover:text-brand">
+            <button type="button" onClick={() => setAccountId("")} aria-label="Clear account filter" className="text-brand hover:text-brand-hover">
               <XCircle className="size-3" />
             </button>
           </Badge>

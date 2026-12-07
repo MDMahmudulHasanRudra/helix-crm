@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAutonomousInsights, useDashboard, useMe } from "@/lib/api";
 import { cn, formatDate, money, percent, pluralize, relativeTime } from "@/lib/utils";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { PageHeader } from "@/components/ui/layout";
 import {
   Avatar,
@@ -32,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { ActivityFeed, ActivityIcon } from "@/components/shared/activity-feed";
 import { DonutChart, AreaChart, StageBars } from "@/components/shared/charts";
 import { EntityMark, StatusBadge } from "@/components/shared/badges";
+import { OnboardingChecklist } from "@/components/shared/onboarding-checklist";
 
 const statusColors: Record<string, string> = {
   Open: "#0b7ec4",
@@ -53,7 +55,7 @@ export default function DashboardPage() {
 
   const kpis = data.kpis;
   const revenueTotal = data.revenueTrend.reduce((acc, item) => acc + item.value, 0);
-  const currency = me?.organization.currency ?? "USD";
+  const currency = me?.organization.currency ?? DEFAULT_CURRENCY;
   const tickets = data.tickets;
 
   return (
@@ -76,6 +78,8 @@ export default function DashboardPage() {
           </>
         }
       />
+
+      <OnboardingChecklist />
 
       <div className="mt-4 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         <Stat

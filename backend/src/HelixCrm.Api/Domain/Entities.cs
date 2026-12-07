@@ -1,3 +1,5 @@
+using HelixCrm.Api.Common;
+
 namespace HelixCrm.Api.Domain;
 
 /// <summary>Every tenant-owned record derives from this. Global query filters enforce
@@ -18,7 +20,7 @@ public class Organization
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string Slug { get; set; } = "";
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = CurrencyCatalog.Default;
     public string TimeZone { get; set; } = "UTC";
     public string? LogoUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

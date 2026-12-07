@@ -67,6 +67,7 @@ public class HelixDbContext(DbContextOptions<HelixDbContext> options, ITenantPro
         {
             e.HasIndex(x => x.Slug).IsUnique();
             e.Property(x => x.Name).HasMaxLength(160);
+            e.Property(x => x.Currency).HasMaxLength(8).HasDefaultValue(CurrencyCatalog.Default);
         });
 
         b.Entity<User>(e =>

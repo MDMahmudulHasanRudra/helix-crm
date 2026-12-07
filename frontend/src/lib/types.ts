@@ -820,3 +820,19 @@ export interface EmailSuppression {
   note?: string | null;
   createdAt: string;
 }
+
+export interface ModuleState {
+  key: string;
+  label: string;
+  defaultLabel: string;
+  category: string;
+  description: string;
+  isCore: boolean;
+  isEnabled: boolean;
+  dependencies: string[];
+}
+
+export interface ModulesResponse {
+  modules: ModuleState[];
+  presets: string[];
+}

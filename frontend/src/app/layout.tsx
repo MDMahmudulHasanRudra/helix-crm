@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { ACCENTS, DEFAULT_ACCENT } from "@/lib/accents";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,6 +36,9 @@ const themeScript = `
     var stored = localStorage.getItem('helix-theme');
     var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (dark) document.documentElement.classList.add('dark');
+    var allowed = ${JSON.stringify(ACCENTS.map((accent) => accent.id))};
+    var accent = localStorage.getItem('helix-accent');
+    document.documentElement.dataset.accent = allowed.indexOf(accent) === -1 ? '${DEFAULT_ACCENT}' : accent;
   } catch (e) {}
 })();
 `;

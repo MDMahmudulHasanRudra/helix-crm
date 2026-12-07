@@ -5,27 +5,22 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Bell,
-  Building2,
   Check,
   CheckCheck,
   ChevronDown,
-  CircleDollarSign,
   Command,
-  Contact,
-  FileText,
-  LifeBuoy,
   LogOut,
   Menu,
   Moon,
   Plus,
   Search,
   Settings,
-  Sparkles,
   Sun,
   User as UserIcon,
 } from "lucide-react";
 import { mutate as globalMutate } from "swr";
-import { mutate as apiMutate, useNotifications } from "@/lib/api";
+import { mutate as apiMutate, useModules, useNotifications } from "@/lib/api";
+import { filterNav, navItemForPath, QUICK_CREATE } from "@/lib/navigation";
 import { cn, relativeTime } from "@/lib/utils";
 import { Avatar, Badge, KeyHint } from "@/components/ui/primitives";
 import { Button, IconButton } from "@/components/ui/button";
@@ -43,22 +38,6 @@ import {
 import { useTheme } from "@/components/providers";
 import { useWorkspace } from "./workspace-provider";
 
-const titles: Record<string, string> = {
-  dashboard: "Dashboard",
-  accounts: "Accounts",
-  contacts: "Contacts",
-  leads: "Leads",
-  deals: "Deals",
-  activities: "Activities",
-  tickets: "Tickets",
-  quotes: "Quotes",
-  invoices: "Invoices",
-  calendar: "Calendar",
-  products: "Products",
-  reports: "Reports",
-  settings: "Settings",
-};
-
 export function Topbar({
   onOpenSidebar,
   onOpenPalette,
@@ -71,12 +50,37 @@ export function Topbar({
   const { me, logout } = useWorkspace();
   const { theme, setTheme } = useTheme();
   const { data: notifications, mutate } = useNotifications();
+  const { data: modulesData } = useModules();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const current = useMemo(() => {
-    const segment = pathname.split("/").filter(Boolean)[0] ?? "dashboard";
-    return titles[segment] ?? "Workspace";
-  }, [pathname]);
+  const enabled = useMemo<Record<string, boolean>>(
+    () =>
+      Object.fromEntries(
+        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
+      ),
+    [modulesData],
+  );
+
+  const current = navItemForPath(pathname)?.label ?? "Workspace";
+
+  // QUICK_CREATE carries no role restrictions today; filterNav keeps module
+  // gating (and any future role rules) in one place.
+  const quickCreate = useMemo(() => {
+    const [section] = filterNav(
+      [
+        {
+          label: "Create",
+          items: QUICK_CREATE.map((item) => ({
+            ...item,
+            guideKey: item.href,
+            description: item.label,
+          })),
+        },
+      ],
+      { role: me.user.role, enabled },
+    );
+    return section?.items ?? [];
+  }, [me.user.role, enabled]);
 
   async function markAllRead() {
     await apiMutate("/notifications/read-all", "POST");
@@ -91,7 +95,12 @@ export function Topbar({
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border glass px-4 lg:px-5">
-      <IconButton className="lg:hidden" onClick={onOpenSidebar} aria-label="Open navigation">
+      <IconButton
+        className="lg:hidden"
+        onClick={onOpenSidebar}
+        aria-label="Open navigation"
+        aria-haspopup="dialog"
+      >
         <Menu className="size-4" />
       </IconButton>
 
@@ -127,24 +136,18 @@ export function Topbar({
           </DropdownTrigger>
           <DropdownContent align="end" className="min-w-[210px]">
             <DropdownLabel>Create new</DropdownLabel>
-            <DropdownItem icon={<Building2 />} onSelect={() => router.push("/accounts")}>
-              Account
-            </DropdownItem>
-            <DropdownItem icon={<Contact />} onSelect={() => router.push("/contacts")}>
-              Contact
-            </DropdownItem>
-            <DropdownItem icon={<Sparkles />} onSelect={() => router.push("/leads")}>
-              Lead
-            </DropdownItem>
-            <DropdownItem icon={<CircleDollarSign />} onSelect={() => router.push("/deals")}>
-              Deal
-            </DropdownItem>
-            <DropdownItem icon={<LifeBuoy />} onSelect={() => router.push("/tickets")}>
-              Ticket
-            </DropdownItem>
-            <DropdownItem icon={<FileText />} onSelect={() => router.push("/quotes")}>
-              Quote
-            </DropdownItem>
+            {quickCreate.map((item) => {
+              const Icon = item.icon;
+              return (
+                <DropdownItem
+                  key={item.href}
+                  icon={<Icon />}
+                  onSelect={() => router.push(item.href)}
+                >
+                  {item.label}
+                </DropdownItem>
+              );
+            })}
           </DropdownContent>
         </Dropdown>
 

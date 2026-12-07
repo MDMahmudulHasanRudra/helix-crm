@@ -5,39 +5,22 @@ import { useResetOn } from "@/lib/use-reset-on";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
-  Activity,
   ArrowRight,
   Building2,
-  CalendarDays,
   CircleDollarSign,
   Contact,
   FileText,
-  LayoutDashboard,
   LifeBuoy,
   Loader2,
   Plus,
-  Receipt,
   Search,
-  Settings,
   Sparkles,
 } from "lucide-react";
-import { useSearch } from "@/lib/api";
+import { useModules, useSearch } from "@/lib/api";
+import { filterNav, NAV_SECTIONS, SETTINGS_ITEM } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { KeyHint } from "@/components/ui/primitives";
-
-const quickLinks = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Accounts", href: "/accounts", icon: Building2 },
-  { label: "Contacts", href: "/contacts", icon: Contact },
-  { label: "Leads", href: "/leads", icon: Sparkles },
-  { label: "Deals", href: "/deals", icon: CircleDollarSign },
-  { label: "Activities", href: "/activities", icon: Activity },
-  { label: "Calendar", href: "/calendar", icon: CalendarDays },
-  { label: "Tickets", href: "/tickets", icon: LifeBuoy },
-  { label: "Quotes", href: "/quotes", icon: FileText },
-  { label: "Invoices", href: "/invoices", icon: Receipt },
-  { label: "Settings", href: "/settings", icon: Settings },
-];
+import { useWorkspace } from "./workspace-provider";
 
 type Row = { key: string; label: string; hint?: string; icon: React.ReactNode; href: string; group: string };
 
@@ -53,26 +36,51 @@ const groupIcons: Record<string, React.ReactNode> = {
 export function CommandPalette({
   open,
   onOpenChange,
+  onOpenShortcuts,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenShortcuts?: () => void;
 }) {
   const router = useRouter();
+  const { me } = useWorkspace();
+  const { data: modulesData } = useModules();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const { data, isLoading } = useSearch(query);
 
+  const enabled = useMemo<Record<string, boolean>>(
+    () =>
+      Object.fromEntries(
+        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
+      ),
+    [modulesData],
+  );
+
+  const gotoItems = useMemo(
+    () => [
+      ...filterNav(NAV_SECTIONS, { role: me.user.role, enabled }).flatMap(
+        (section) => section.items,
+      ),
+      SETTINGS_ITEM,
+    ],
+    [me.user.role, enabled],
+  );
+
   const rows = useMemo<Row[]>(() => {
     const term = query.trim();
     if (term.length < 2) {
-      return quickLinks.map((item) => ({
-        key: item.href,
-        label: item.label,
-        icon: <item.icon className="size-3.5" />,
-        href: item.href,
-        group: "Go to",
-      }));
+      return gotoItems.map((item) => {
+        const Icon = item.icon;
+        return {
+          key: item.href,
+          label: item.label,
+          icon: <Icon className="size-3.5" />,
+          href: item.href,
+          group: "Go to",
+        };
+      });
     }
     return (data?.groups ?? []).flatMap((group) =>
       group.items.map((item) => ({
@@ -84,7 +92,7 @@ export function CommandPalette({
         group: group.label,
       })),
     );
-  }, [query, data]);
+  }, [query, data, gotoItems]);
 
   // Clear the query whenever the palette closes, so it reopens empty.
   useResetOn(open ? null : "closed", () => {
@@ -190,8 +198,20 @@ export function CommandPalette({
               <span className="flex items-center gap-1"><KeyHint>↑</KeyHint><KeyHint>↓</KeyHint> navigate</span>
               <span className="flex items-center gap-1"><KeyHint>↵</KeyHint> open</span>
             </span>
-            <span className="flex items-center gap-1">
-              <Plus className="size-3" /> create from any page
+            <span className="flex items-center gap-2">
+              <span className="hidden items-center gap-1 sm:flex">
+                <Plus className="size-3" /> create from any page
+              </span>
+              {onOpenShortcuts ? (
+                <button
+                  type="button"
+                  onClick={onOpenShortcuts}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+                >
+                  <KeyHint>?</KeyHint>
+                  Keyboard shortcuts
+                </button>
+              ) : null}
             </span>
           </div>
         </DialogPrimitive.Content>

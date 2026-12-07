@@ -1,19 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useResetOn } from "@/lib/use-reset-on";
 import { toast } from "sonner";
 import { Building2, Globe2, Image as ImageIcon, Moon, Palette, Sun } from "lucide-react";
 import { mutate } from "@/lib/api";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 import { useWorkspace } from "@/components/shell/workspace-provider";
 import { useTheme } from "@/components/providers";
+import { ACCENTS } from "@/lib/accents";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/primitives";
 import { Field, Input, NativeSelect } from "@/components/ui/fields";
 import { DetailField } from "@/components/ui/layout";
 import { cn } from "@/lib/utils";
 
-const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "INR", "JPY"];
 const TIMEZONES = [
   "UTC",
   "America/New_York",
@@ -39,7 +40,17 @@ export function WorkspaceSettings() {
   const { me, refresh } = useWorkspace();
   const isAdmin = me.user.role === "Admin";
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: "", currency: "USD", timeZone: "UTC", logoUrl: "" });
+  const [form, setForm] = useState({ name: "", currency: DEFAULT_CURRENCY, timeZone: "UTC", logoUrl: "" });
+
+  // Keep the workspace's stored currency selectable even if it is not in the
+  // shared catalog, so the <select> can never silently display a different
+  // code than the one that would be saved.
+  const currencyOptions = useMemo(() => {
+    if (form.currency && !CURRENCIES.some((option) => option.code === form.currency)) {
+      return [{ code: form.currency, label: form.currency, symbol: form.currency }, ...CURRENCIES];
+    }
+    return CURRENCIES;
+  }, [form.currency]);
 
   useResetOn(me.organization.id, () => {
     setForm({
@@ -90,7 +101,11 @@ export function WorkspaceSettings() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Default currency" hint="Used for deals, quotes and reports">
                 <NativeSelect value={form.currency} onChange={(event) => setForm({ ...form, currency: event.target.value })} disabled={!isAdmin}>
-                  {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                  {currencyOptions.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.code} — {option.label} ({option.symbol})
+                    </option>
+                  ))}
                 </NativeSelect>
               </Field>
               <Field label="Time zone">
@@ -142,7 +157,7 @@ export function WorkspaceSettings() {
 }
 
 export function AppearanceSettings() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   return (
     <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
@@ -178,6 +193,37 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
+        <div className="border-t border-border px-4 py-4">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <div className="text-[12.5px] font-medium text-foreground">Accent</div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Applies to buttons, active states and focus rings.</p>
+            </div>
+            <span className="text-[11px] font-medium text-muted">
+              {ACCENTS.find((option) => option.id === accent)?.label ?? "Helix Violet"}
+            </span>
+          </div>
+          <div role="group" aria-label="Accent colour" className="flex flex-wrap items-center gap-2.5">
+            {ACCENTS.map((option) => {
+              const active = option.id === accent;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-label={option.label}
+                  aria-pressed={active}
+                  title={option.label}
+                  onClick={() => setAccent(option.id)}
+                  style={{ background: option.brand }}
+                  className={cn(
+                    "size-7 rounded-full ring-offset-2 ring-offset-surface transition-shadow",
+                    active ? "ring-2 ring-foreground/50" : "ring-1 ring-border hover:ring-border-strong",
+                  )}
+                />
+              );
+            })}
+          </div>
+        </div>
       </Card>
 
       <Card>
@@ -189,7 +235,7 @@ export function AppearanceSettings() {
           </div>
           <div className="flex items-center justify-between rounded-lg border border-brand/20 bg-brand-soft px-3 py-2">
             <span className="text-[11px] font-medium text-brand">New deal</span>
-            <span className="text-[10.5px] text-brand/80">⌘N</span>
+            <span className="text-[10.5px] text-brand">⌘N</span>
           </div>
           <p className="pt-1 text-[10.5px] leading-relaxed text-faint">Theme is stored per browser and applies instantly across the workspace.</p>
         </div>
