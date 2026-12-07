@@ -1,6 +1,7 @@
 using HelixCrm.Api.Common;
 using HelixCrm.Api.Data;
 using HelixCrm.Api.Domain;
+using HelixCrm.Api.Features.Shared;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,7 +35,24 @@ public class AccountsController(HelixDbContext db) : ControllerBase
         Guid? OwnerId, string? OwnerName, string? OwnerAvatarUrl, DateTime CreatedAt, DateTime UpdatedAt,
         List<ContactRefDto> Contacts, List<DealRefDto> Deals, List<ActivityDto> Activities,
         List<TicketRefDto> Tickets, List<QuoteRefDto> Quotes,
-        List<CustomFieldValueDto> CustomFields, List<AuditDto> Audit);
+        List<CustomFieldValueDto> CustomFields, List<AuditDto> Audit,
+        List<InvoiceRefDto> Invoices, List<AttachmentRefDto> Attachments, List<EmailRefDto> Emails,
+        AccountKpisDto Kpis, AccountHealthDto Health);
+
+    public record InvoiceRefDto(Guid Id, string Number, string Status, decimal Total,
+        decimal AmountPaid, decimal BalanceDue, string Currency, DateTime IssueDate, DateTime? DueDate);
+
+    public record AttachmentRefDto(Guid Id, string FileName, string ContentType, long SizeBytes,
+        string UploadedByName, DateTime CreatedAt);
+
+    public record EmailRefDto(Guid Id, string Direction, string Status, string Subject,
+        string FromAddress, string ToAddress, string? ContactName, DateTime? SentAt,
+        DateTime? ReceivedAt, Guid? TicketId, string? TicketNumber);
+
+    public record AccountKpisDto(decimal OpenPipeline, int OpenDealCount, decimal WonRevenue,
+        decimal OutstandingAr, int OpenTicketCount, int UrgentTicketCount, DateTime? LastActivityAt);
+
+    public record AccountHealthDto(string Label, int Score, string[] Reasons);
 
     private IQueryable<Account> Filtered(string? search, Guid? ownerId, string? status, string? industry)
     {
@@ -145,6 +163,13 @@ public class AccountsController(HelixDbContext db) : ControllerBase
 
         var customFields = await CustomFieldHelper.ValuesAsync(db, EntityTypes.Account, account.CustomDataJson);
 
+        var invoices = await AccountWorkspaceQueries.InvoicesAsync(db, id);
+        var attachments = await AccountWorkspaceQueries.AttachmentsAsync(db, id);
+        var emails = await AccountWorkspaceQueries.EmailsAsync(db, id);
+        var kpis = await AccountWorkspaceQueries.KpisAsync(db, id);
+        var overdueInvoices = invoices.Count(i => i.Status == InvoiceStatus.Overdue);
+        var health = AccountHealth.Compute(account.DataFreshnessScore, kpis.UrgentTicketCount, overdueInvoices);
+
         return Ok(new AccountDetailDto(
             account.Id, account.Name, account.Domain, account.Website, account.Industry, account.Employees,
             account.AnnualRevenue, account.Phone, account.Email, account.Street, account.City, account.State,
@@ -152,7 +177,9 @@ public class AccountsController(HelixDbContext db) : ControllerBase
             Json.StringList(account.TagsJson).ToArray(), account.OwnerId, account.Owner?.FullName,
             account.Owner?.AvatarUrl, account.CreatedAt, account.UpdatedAt,
             contacts, deals, activities.Select(a => SharedMapper.Activity(a, a.Owner)).ToList(),
-            tickets, quotes, customFields, audit.Select(SharedMapper.Audit).ToList()));
+            tickets, quotes, customFields, audit.Select(SharedMapper.Audit).ToList(),
+            invoices, attachments, emails, kpis,
+            new AccountHealthDto(health.Label, health.Score, health.Reasons)));
     }
 
     [HttpPost]
