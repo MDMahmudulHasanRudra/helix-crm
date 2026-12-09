@@ -30,4 +30,11 @@ describe("guides", () => {
     expect(guide.how.toLowerCase()).toContain("tab");
     expect(guide.actions.map((action) => action.label).join(" ").toLowerCase()).toContain("quick action");
   });
+
+  it("teaches the contact 360 workspace", () => {
+    const guide = GUIDES.contacts;
+    expect(guide.what.toLowerCase()).toContain("360");
+    expect(guide.how.toLowerCase()).toContain("tab");
+    expect(guide.actions.map((action) => action.label).join(" ").toLowerCase()).toContain("quick action");
+  });
 });
