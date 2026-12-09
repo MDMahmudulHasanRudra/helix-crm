@@ -37,6 +37,7 @@
   --sidebar: #fbfbfc;
   --sidebar-active: #efeff5;
   --topbar: rgba(255, 255, 255, 0.82);
+  --login-panel: #12122a;
 }
 
 .dark {
@@ -68,6 +69,7 @@
   --sidebar: #0e0e12;
   --sidebar-active: #1c1c25;
   --topbar: rgba(12, 12, 15, 0.8);
+  --login-panel: #0f0f22;
 }
 
 :root[data-accent="violet"] {

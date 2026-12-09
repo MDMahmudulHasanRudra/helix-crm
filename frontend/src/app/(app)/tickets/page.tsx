@@ -31,10 +31,10 @@ import type { TicketListItem } from "@/lib/types";
 const PAGE_SIZE = 25;
 const BOARD_STATUSES = ["Open", "Pending", "Resolved", "Closed"] as const;
 const statusAccent: Record<string, string> = {
-  Open: "#0b7ec4",
-  Pending: "#c98a0a",
-  Resolved: "#0f9f6e",
-  Closed: "#a1a1aa",
+  Open: "var(--info)",
+  Pending: "var(--warning)",
+  Resolved: "var(--success)",
+  Closed: "var(--faint)",
 };
 
 export default function TicketsPage() {

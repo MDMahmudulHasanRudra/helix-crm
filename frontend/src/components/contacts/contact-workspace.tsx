@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { mutate, useModules } from "@/lib/api";
+import { mutate } from "@/lib/api";
+import { useEnabledModules } from "@/lib/hooks/use-enabled-modules";
 import { useMoney } from "@/lib/money";
 import { formatDate, formatDateTime, pluralize, relativeTime } from "@/lib/utils";
 import type { ContactDetail } from "@/lib/types";
@@ -60,22 +61,13 @@ export function ContactWorkspace({
 }) {
   const router = useRouter();
   const { format } = useMoney();
-  const { data: modulesData } = useModules();
+  const { can } = useEnabledModules();
   const [editOpen, setEditOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [activityType, setActivityType] = useState("Task");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  const enabled = useMemo<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(
-        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
-      ),
-    [modulesData],
-  );
-  const can = (key: string) => enabled[key] !== false;
 
   const kpis = contact.kpis;
   const timeline = buildTimeline({ activities: contact.activities, emails: contact.emails });

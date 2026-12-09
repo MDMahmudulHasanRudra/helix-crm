@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { mutate as globalMutate } from "swr";
-import { mutate, useModules } from "@/lib/api";
+import { mutate } from "@/lib/api";
+import { useEnabledModules } from "@/lib/hooks/use-enabled-modules";
 import { useMoney } from "@/lib/money";
 import { formatDate, pluralize } from "@/lib/utils";
 import type { AccountDetail } from "@/lib/types";
@@ -67,7 +68,7 @@ export function AccountWorkspace({
 }) {
   const router = useRouter();
   const { format } = useMoney();
-  const { data: modulesData } = useModules();
+  const { enabled, can } = useEnabledModules();
   const [editOpen, setEditOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -75,15 +76,6 @@ export function AccountWorkspace({
   const [activityType, setActivityType] = useState("Task");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  const enabled = useMemo<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(
-        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
-      ),
-    [modulesData],
-  );
-  const can = (key: string) => enabled[key] !== false;
 
   const kpis = account.kpis;
   const health = account.health;

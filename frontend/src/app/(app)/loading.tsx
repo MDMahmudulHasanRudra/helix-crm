@@ -1,5 +1,5 @@
-import { ShellSkeleton } from "@/components/shell/shell-skeletons";
+import { PageSkeleton } from "@/components/shell/shell-skeletons";
 
 export default function Loading() {
-  return <ShellSkeleton />;
+  return <PageSkeleton />;
 }

@@ -21,10 +21,10 @@ import type { CalendarEvent } from "@/lib/types";
 
 const EVENT_TYPES = [
   { id: "All", label: "All events" },
-  { id: "Meeting", label: "Meetings", color: "#8b5cf6" },
-  { id: "Call", label: "Calls", color: "#3b82f6" },
-  { id: "Task", label: "Tasks", color: "#f59e0b" },
-  { id: "DealClose", label: "Deal Closes", color: "#10b981" },
+  { id: "Meeting", label: "Meetings", color: "var(--brand)" },
+  { id: "Call", label: "Calls", color: "var(--info)" },
+  { id: "Task", label: "Tasks", color: "var(--warning)" },
+  { id: "DealClose", label: "Deal Closes", color: "var(--success)" },
 ];
 
 export default function CalendarPage() {

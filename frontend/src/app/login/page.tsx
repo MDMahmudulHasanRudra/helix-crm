@@ -51,7 +51,7 @@ function LoginForm() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-[#12122a] p-10 text-white lg:flex lg:flex-col">
+      <div className="relative hidden overflow-hidden bg-[var(--login-panel)] p-10 text-white lg:flex lg:flex-col">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.35]"
           style={{

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useResetOn } from "@/lib/use-reset-on";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { CommandPalette } from "./command-palette";
@@ -17,11 +18,17 @@ function activeElement(): HTMLElement | null {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { me } = useWorkspace();
   const router = useRouter();
+  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const paletteOpenerRef = useRef<HTMLElement | null>(null);
   const shortcutsOpenerRef = useRef<HTMLElement | null>(null);
+
+  // A navigation closes the mobile drawer. The sidebar's own cleanup listener
+  // then restores focus to whatever opened it, so this only needs to flip the
+  // state rather than chase the opener here.
+  useResetOn(pathname, () => setSidebarOpen(false));
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Cable, ChevronDown, Inbox, Search, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
-import { useModules } from "@/lib/api";
+import { useEnabledModules } from "@/lib/hooks/use-enabled-modules";
+import { COLLAPSED_STORAGE_KEY, readCollapsedSections } from "@/lib/nav-collapse";
 import {
   filterNav,
   NAV_SECTIONS,
@@ -14,25 +15,6 @@ import {
   SETTINGS_ITEM,
 } from "@/lib/navigation";
 import { useWorkspace } from "./workspace-provider";
-
-const COLLAPSED_STORAGE_KEY = "helix-nav-collapsed";
-
-function readCollapsedSections(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const collapsed: Record<string, boolean> = {};
-    for (const [label, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof value === "boolean") collapsed[label] = value;
-    }
-    return collapsed;
-  } catch {
-    // storage unavailable (private mode / blocked cookies) — sections stay expanded
-    return {};
-  }
-}
 
 export function Sidebar({
   orgName,
@@ -45,7 +27,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { me, users } = useWorkspace();
-  const { data: modulesData } = useModules();
+  const { enabled } = useEnabledModules();
   const [filter, setFilter] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -106,14 +88,6 @@ export function Sidebar({
       if (target?.isConnected) target.focus();
     };
   }, [open]);
-
-  const enabled = useMemo<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(
-        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
-      ),
-    [modulesData],
-  );
 
   const sections = useMemo(
     () => filterNav(NAV_SECTIONS, { role: me.user.role, enabled }),

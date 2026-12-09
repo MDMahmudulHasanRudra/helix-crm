@@ -11,14 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Avatar, Badge, Card, CardHeader, EmptyState, Progress, Skeleton } from "@/components/ui/primitives";
 import { AreaChart, BarChart, DonutChart, StageBars } from "@/components/shared/charts";
 
-const SOURCE_COLORS = ["#5b5bd6", "#0b7ec4", "#0f9f6e", "#c98a0a", "#d4547a", "#7c6cf0", "#6b7280"];
+const SOURCE_COLORS = ["var(--brand)", "var(--info)", "var(--success)", "var(--warning)", "var(--danger)", "var(--brand)", "var(--faint)"];
 const STATUS_COLORS: Record<string, string> = {
-  Open: "#0b7ec4",
-  Pending: "#c98a0a",
-  Resolved: "#0f9f6e",
-  Closed: "#a1a1aa",
+  Open: "var(--info)",
+  Pending: "var(--warning)",
+  Resolved: "var(--success)",
+  Closed: "var(--faint)",
 };
-const TYPE_COLORS = ["#5b5bd6", "#0b7ec4", "#0f9f6e", "#c98a0a", "#d4547a"];
+const TYPE_COLORS = ["var(--brand)", "var(--info)", "var(--success)", "var(--warning)", "var(--danger)"];
 
 export default function ReportsPage() {
   const { me } = useWorkspace();
@@ -164,7 +164,7 @@ export default function ReportsPage() {
                     <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-muted">{money(owner.openValue, currency, { compact: true })}<span className="ml-1 text-[10px] text-faint">({owner.openCount})</span></td>
                     <td className="px-3 py-2.5 text-right text-[12px] tabular-nums text-success">{money(owner.wonValue, currency, { compact: true })}<span className="ml-1 text-[10px] text-faint">({owner.wonCount})</span></td>
                     <td className="px-3 py-2.5 text-right text-[12px] font-medium tabular-nums">{percent(owner.winRate)}</td>
-                    <td className="px-4 py-2.5"><Progress value={owner.winRate} color="#0f9f6e" /></td>
+                    <td className="px-4 py-2.5"><Progress value={owner.winRate} color="var(--success)" /></td>
                   </tr>
                 )) : (
                   <tr><td colSpan={5} className="px-4 py-6 text-center text-[12px] text-muted">No owner performance in range.</td></tr>
@@ -243,7 +243,7 @@ export default function ReportsPage() {
           <CardHeader title="Support mix" subtitle="Tickets by status" icon={<BarChart3 className="size-3.5" />} />
           <div className="px-4 pb-4">
             <DonutChart
-              data={data.ticketsByStatus.map((status) => ({ label: status.status, value: status.count, color: STATUS_COLORS[status.status] ?? "#a1a1aa" }))}
+              data={data.ticketsByStatus.map((status) => ({ label: status.status, value: status.count, color: STATUS_COLORS[status.status] ?? "var(--faint)" }))}
               size={120}
               thickness={13}
             />

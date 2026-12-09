@@ -16,7 +16,8 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-import { useModules, useSearch } from "@/lib/api";
+import { useSearch } from "@/lib/api";
+import { useEnabledModules } from "@/lib/hooks/use-enabled-modules";
 import { filterNav, NAV_SECTIONS, SETTINGS_ITEM } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { KeyHint } from "@/components/ui/primitives";
@@ -44,19 +45,11 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { me } = useWorkspace();
-  const { data: modulesData } = useModules();
+  const { enabled } = useEnabledModules();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const { data, isLoading } = useSearch(query);
-
-  const enabled = useMemo<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(
-        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
-      ),
-    [modulesData],
-  );
 
   const gotoItems = useMemo(
     () => [

@@ -164,8 +164,8 @@ export function AppearanceSettings() {
         <CardHeader title="Appearance" subtitle="Choose how Helix looks on this device" icon={<Palette className="size-3.5" />} />
         <div className="grid grid-cols-1 gap-2.5 border-t border-border px-4 py-4 sm:grid-cols-2">
           {[
-            { value: "light" as const, label: "Light", description: "Bright surfaces, crisp contrast for daytime work.", icon: <Sun className="size-4" />, preview: "bg-white border-[#e4e4e7]" },
-            { value: "dark" as const, label: "Dark", description: "Low-glare dark surfaces for long sessions.", icon: <Moon className="size-4" />, preview: "bg-[#131316] border-[#2a2a31]" },
+            { value: "light" as const, label: "Light", description: "Bright surfaces, crisp contrast for daytime work.", icon: <Sun className="size-4" />, preview: "bg-white border-zinc-200" },
+            { value: "dark" as const, label: "Dark", description: "Low-glare dark surfaces for long sessions.", icon: <Moon className="size-4" />, preview: "bg-zinc-900 border-zinc-700" },
           ].map((option) => (
             <button
               key={option.value}
@@ -177,7 +177,7 @@ export function AppearanceSettings() {
               )}
             >
               <div className={cn("mb-2.5 flex h-16 items-end gap-1.5 rounded-lg border p-2", option.preview)}>
-                <span className="h-full w-6 rounded bg-[#5b5bd6]/80" />
+                <span className="h-full w-6 rounded bg-brand/80" />
                 <span className="flex-1 space-y-1">
                   <span className="block h-1.5 w-3/4 rounded bg-current opacity-20" />
                   <span className="block h-1.5 w-1/2 rounded bg-current opacity-10" />

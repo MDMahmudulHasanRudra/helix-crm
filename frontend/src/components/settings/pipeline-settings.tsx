@@ -283,7 +283,7 @@ function StageDialog({
   const [form, setForm] = useState({
     name: "",
     probability: "20",
-    color: "#6366f1",
+    color: "var(--brand)",
     outcome: "open",
   });
 
@@ -292,7 +292,7 @@ function StageDialog({
     setForm({
       name: stage?.name ?? "",
       probability: String(stage?.probability ?? 20),
-      color: stage?.color ?? "#6366f1",
+      color: stage?.color ?? "var(--brand)",
       outcome: stage?.isWon ? "won" : stage?.isLost ? "lost" : "open",
     });
   });

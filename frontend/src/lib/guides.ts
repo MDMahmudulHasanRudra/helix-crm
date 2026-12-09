@@ -41,7 +41,7 @@ export const GUIDES: Record<string, GuideEntry> = {
     key: "accounts",
     title: "Accounts",
     what: "Accounts are the companies you sell to and support, with their people, deals, billing and history collected in one workspace.",
-    how: "Open an account to see the whole relationship: health and KPIs at the top, then use the tabs to review deals, quotes and invoices, tickets, activity and people without leaving the page.",
+    how: "Open an account to see the whole relationship: health and KPIs at the top, then work the tabs — Overview, Deals, Quotes & Invoices, Tickets, Activity & Comms, Files, Notes and People — without leaving the page.",
     actions: [
       { label: "Read the KPI row", description: "Open pipeline, won revenue, outstanding AR and open tickets are one glance away." },
       { label: "Work the tabs", description: "Jump between deals, billing, tickets, activity, files, notes and people on the same record." },
@@ -54,7 +54,7 @@ export const GUIDES: Record<string, GuideEntry> = {
     key: "contacts",
     title: "Contacts",
     what: "Contacts are the individual people at your accounts: buyers, champions and day-to-day counterparts, each with their own 360° record.",
-    how: "Open a contact to see the whole relationship on one page: identity, KPIs, then tabs for deals, tickets, activity, files and notes. Quick actions start an email, call, deal or ticket from the same record.",
+    how: "Open a contact to see the whole relationship on one page: identity, KPIs, then the tabs — Overview, Deals, Tickets, Activity & Comms, Files and Notes. Quick actions start an email, call, deal or ticket from the same record.",
     actions: [
       { label: "Create a contact", description: "Link the person to an account and set their role." },
       { label: "Confirm contact details", description: "Keep the email and phone current for follow-ups." },

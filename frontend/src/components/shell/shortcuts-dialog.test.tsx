@@ -8,6 +8,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/",
 }));
 
 vi.mock("@/lib/api", () => ({
@@ -95,6 +96,31 @@ describe("AppShell shortcuts binding", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(input.value).toBe("?");
+  });
+
+  it("does not open while the user is typing in a textarea or select", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppShell>
+        <textarea aria-label="Details" />
+        <select aria-label="Priority">
+          <option>Low</option>
+        </select>
+      </AppShell>,
+    );
+
+    const textarea = screen.getByRole("textbox", { name: "Details" }) as HTMLTextAreaElement;
+    await user.click(textarea);
+    await user.keyboard("?");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(textarea.value).toBe("?");
+
+    const select = screen.getByRole("combobox", { name: "Priority" });
+    select.focus();
+    await user.keyboard("?");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens from the command palette footer and restores focus to the palette opener", async () => {

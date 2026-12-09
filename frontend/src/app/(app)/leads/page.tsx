@@ -21,11 +21,11 @@ import type { LeadListItem } from "@/lib/types";
 const PAGE_SIZE = 25;
 const BOARD_STATUSES = ["New", "Contacted", "Qualified", "Unqualified"] as const;
 const statusAccent: Record<string, string> = {
-  New: "#0b7ec4",
-  Contacted: "#5b5bd6",
-  Qualified: "#0f9f6e",
-  Unqualified: "#a1a1aa",
-  Converted: "#0f9f6e",
+  New: "var(--info)",
+  Contacted: "var(--brand)",
+  Qualified: "var(--success)",
+  Unqualified: "var(--faint)",
+  Converted: "var(--success)",
 };
 
 export default function LeadsPage() {

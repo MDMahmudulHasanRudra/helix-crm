@@ -37,4 +37,31 @@ describe("guides", () => {
     expect(guide.how.toLowerCase()).toContain("tab");
     expect(guide.actions.map((action) => action.label).join(" ").toLowerCase()).toContain("quick action");
   });
+
+  it("resolves a guide for every navigation route and its children", () => {
+    for (const item of [...NAV_SECTIONS.flatMap((section) => section.items), SETTINGS_ITEM]) {
+      expect(guideForPath(item.href)?.key).toBe(item.guideKey);
+      expect(guideForPath(`${item.href}/123`)?.key).toBe(item.guideKey);
+    }
+  });
+
+  it("documents every workspace tab in the record guides", () => {
+    const tabs: Record<string, string[]> = {
+      accounts: ["overview", "deals", "quotes", "invoices", "tickets", "activity", "files", "notes", "people"],
+      contacts: ["overview", "deals", "tickets", "activity", "files", "notes"],
+    };
+
+    for (const [key, expected] of Object.entries(tabs)) {
+      const guide = GUIDES[key];
+      const text = [
+        guide.what,
+        guide.how,
+        ...guide.actions.flatMap((action) => [action.label, action.description ?? ""]),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      for (const tab of expected) expect(text).toContain(tab);
+    }
+  });
 });

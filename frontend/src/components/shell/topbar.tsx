@@ -19,7 +19,8 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { mutate as globalMutate } from "swr";
-import { mutate as apiMutate, useModules, useNotifications } from "@/lib/api";
+import { mutate as apiMutate, useNotifications } from "@/lib/api";
+import { useEnabledModules } from "@/lib/hooks/use-enabled-modules";
 import { filterNav, navItemForPath, QUICK_CREATE } from "@/lib/navigation";
 import { cn, relativeTime } from "@/lib/utils";
 import { Avatar, Badge, KeyHint } from "@/components/ui/primitives";
@@ -50,16 +51,8 @@ export function Topbar({
   const { me, logout } = useWorkspace();
   const { theme, setTheme } = useTheme();
   const { data: notifications, mutate } = useNotifications();
-  const { data: modulesData } = useModules();
+  const { enabled } = useEnabledModules();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-
-  const enabled = useMemo<Record<string, boolean>>(
-    () =>
-      Object.fromEntries(
-        (modulesData?.modules ?? []).map((module) => [module.key, module.isEnabled] as const),
-      ),
-    [modulesData],
-  );
 
   const current = navItemForPath(pathname)?.label ?? "Workspace";
 

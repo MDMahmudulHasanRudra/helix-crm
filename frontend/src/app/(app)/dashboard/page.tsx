@@ -36,10 +36,10 @@ import { EntityMark, StatusBadge } from "@/components/shared/badges";
 import { OnboardingChecklist } from "@/components/shared/onboarding-checklist";
 
 const statusColors: Record<string, string> = {
-  Open: "#0b7ec4",
-  Pending: "#c27a06",
-  Resolved: "#0f9f6e",
-  Closed: "#a1a1aa",
+  Open: "var(--info)",
+  Pending: "var(--warning)",
+  Resolved: "var(--success)",
+  Closed: "var(--faint)",
 };
 
 export default function DashboardPage() {
@@ -295,7 +295,7 @@ export default function DashboardPage() {
               data={tickets.byStatus.map((item) => ({
                 label: item.status,
                 value: item.count,
-                color: statusColors[item.status] ?? "#94a3b8",
+                color: statusColors[item.status] ?? "var(--faint)",
               }))}
               totalLabel={String(tickets.total)}
               size={124}
