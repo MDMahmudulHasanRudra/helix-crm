@@ -155,6 +155,7 @@ export function AccountWorkspace({
 
   const tabActions = {
     enabled,
+    refresh: onRefresh,
     logActivity: () => openActivity("Task"),
     addContact: () => setContactOpen(true),
     createDeal: () => router.push(`/deals?accountId=${account.id}`),

@@ -21,9 +21,11 @@ import { AuditTrail } from "@/components/shared/record-sections";
 import { DetailField } from "@/components/ui/layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlays";
 import { Timeline } from "@/components/shared/timeline";
+import { FilesPanel } from "@/components/shared/files-panel";
 
 export interface WorkspaceTabsActions {
   enabled: Record<string, boolean>;
+  refresh: () => void;
   logActivity: () => void;
   addContact: () => void;
   createDeal: () => void;
@@ -65,6 +67,9 @@ export function WorkspaceTabs({
           </TabsTrigger>
           <TabsTrigger value="activity" count={timeline.length}>
             Activity &amp; Comms
+          </TabsTrigger>
+          <TabsTrigger value="files" count={account.attachments.length}>
+            Files
           </TabsTrigger>
           <TabsTrigger value="people" count={account.contacts.length}>
             People
@@ -314,6 +319,15 @@ export function WorkspaceTabs({
             }
           />
         </div>
+      </TabsContent>
+
+      <TabsContent value="files">
+        <FilesPanel
+          relatedType="Account"
+          relatedId={account.id}
+          attachments={account.attachments}
+          onChanged={actions.refresh}
+        />
       </TabsContent>
 
       <TabsContent value="people">

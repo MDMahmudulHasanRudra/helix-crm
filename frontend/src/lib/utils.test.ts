@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money } from "./utils";
+import { formatBytes, money } from "./utils";
 import { currencySymbol, DEFAULT_CURRENCY } from "./currency";
 
 describe("currency", () => {
@@ -38,5 +38,15 @@ describe("money", () => {
 
   it("falls back for unknown codes instead of throwing", () => {
     expect(money(12, "XYZ")).toBe("XYZ 12");
+  });
+});
+
+describe("formatBytes", () => {
+  it("formats bytes, kilobytes and megabytes", () => {
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(512)).toBe("512 B");
+    expect(formatBytes(2048)).toBe("2.0 KB");
+    expect(formatBytes(10 * 1024)).toBe("10 KB");
+    expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
   });
 });

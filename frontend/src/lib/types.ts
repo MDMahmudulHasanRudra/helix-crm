@@ -185,6 +185,17 @@ export interface AttachmentRef {
   createdAt: string;
 }
 
+export interface Attachment {
+  id: string;
+  relatedType: string;
+  relatedId: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  isPublicPortalVisible: boolean;
+  createdAt: string;
+}
+
 export interface AccountKpis {
   openPipeline: number;
   openDealCount: number;

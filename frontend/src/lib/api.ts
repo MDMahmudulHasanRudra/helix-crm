@@ -1,10 +1,11 @@
 "use client";
 
-import useSWR, { type SWRConfiguration } from "swr";
+import useSWR, { mutate as globalMutate, type SWRConfiguration } from "swr";
 import type {
   AccountDetail,
   AccountListItem,
   Activity,
+  Attachment,
   AutomationRule,
   AutonomousInsights,
   AutonomousSettings,
@@ -69,12 +70,13 @@ let redirectingToLogin = false;
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, signal, redirectOnUnauthorized = true } = options;
+  const formData = typeof FormData !== "undefined" && body instanceof FormData;
   const response = await fetch(`/api/v1${path}`, {
     method,
     credentials: "include",
     signal,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: body !== undefined && !formData ? { "Content-Type": "application/json" } : undefined,
+    body: body !== undefined ? (formData ? (body as FormData) : JSON.stringify(body)) : undefined,
   });
 
   if (response.status === 401 && redirectOnUnauthorized && typeof window !== "undefined") {
@@ -275,6 +277,19 @@ export function useEmailSuppressions(params: Record<string, string | number | un
   return useResource<Paged<EmailSuppression>>(`/email/suppressions${query(params)}`);
 }
 
+export function useAttachments(
+  relatedType?: string | null,
+  relatedId?: string | null,
+  options: { enabled?: boolean; config?: SWRConfiguration<Attachment[]> } = {},
+) {
+  return useResource<Attachment[]>(
+    options.enabled === false || !relatedType || !relatedId
+      ? null
+      : `/attachments${query({ relatedType, relatedId })}`,
+    options.config,
+  );
+}
+
 export function useCustomFields(entityType?: string) {
   return useResource<CustomField[]>(entityType ? `/custom-fields?entityType=${entityType}` : "/custom-fields");
 }
@@ -328,6 +343,23 @@ export function query(params: Record<string, string | number | undefined | null>
 
 export async function mutate<T>(path: string, method: Method, body?: unknown) {
   return api<T>(path, { method, body });
+}
+
+export async function uploadAttachment(file: File, relatedType: string, relatedId: string) {
+  const form = new FormData();
+  form.append("relatedType", relatedType);
+  form.append("relatedId", relatedId);
+  form.append("isPublicPortalVisible", "false");
+  form.append("file", file);
+
+  const uploaded = await api<Attachment>("/attachments", { method: "POST", body: form });
+  await globalMutate((key) => typeof key === "string" && key.startsWith("/attachments"));
+  return uploaded;
+}
+
+export async function deleteAttachment(id: string) {
+  await mutate(`/attachments/${id}`, "DELETE");
+  await globalMutate((key) => typeof key === "string" && key.startsWith("/attachments"));
 }
 
 export function download(path: string) {
