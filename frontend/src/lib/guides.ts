@@ -44,8 +44,9 @@ export const GUIDES: Record<string, GuideEntry> = {
     how: "Open an account to see the whole relationship: health and KPIs at the top, then use the tabs to review deals, quotes and invoices, tickets, activity and people without leaving the page.",
     actions: [
       { label: "Read the KPI row", description: "Open pipeline, won revenue, outstanding AR and open tickets are one glance away." },
-      { label: "Work the tabs", description: "Jump between deals, billing, tickets, activity and people on the same record." },
+      { label: "Work the tabs", description: "Jump between deals, billing, tickets, activity, files, notes and people on the same record." },
       { label: "Use quick actions", description: "Log an activity, schedule a meeting, or start a deal, quote, invoice or ticket." },
+      { label: "Capture notes", description: "Keep decisions and renewal context in the Notes tab so the team stays in sync." },
     ],
     related: ["Contacts", "Deals", "Activities"],
   },

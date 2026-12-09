@@ -45,6 +45,7 @@ export function ActivityDialog({
   const [linkType, setLinkType] = useState(relatedType ?? "Account");
   const [linkId, setLinkId] = useState(relatedId ?? "");
   const [duration, setDuration] = useState("");
+  const noteMode = !activity && defaultType === "Note";
 
   const { data: records } = useSWR<{ items: Record<string, unknown>[] }>(
     open && !relatedId ? `/${recordPath(linkType)}?page=1&pageSize=200` : null,
@@ -69,7 +70,12 @@ export function ActivityDialog({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!subject.trim()) {
+    if (noteMode) {
+      if (!body.trim()) {
+        toast.error("Write a note first");
+        return;
+      }
+    } else if (!subject.trim()) {
       toast.error("Subject is required");
       return;
     }
@@ -80,10 +86,11 @@ export function ActivityDialog({
     setSaving(true);
     try {
       const dueAt = dueDate && type !== "Note" ? `${dueDate}T${dueTime || "09:00"}:00` : null;
+      const noteSubject = body.trim().split(/\r?\n/)[0].trim().slice(0, 140) || "Note";
       const payload = {
         type,
-        subject,
-        body: body || null,
+        subject: noteMode ? noteSubject : subject,
+        body: noteMode ? body.trim() : body || null,
         dueAt,
         priority,
         relatedType: linkType,
@@ -112,86 +119,108 @@ export function ActivityDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader
-          title={activity ? "Edit activity" : "Log activity"}
+          title={noteMode ? "Add note" : activity ? "Edit activity" : "Log activity"}
           description={
-            relatedName
-              ? `On ${relatedName}`
-              : "Capture a call, email, meeting, task or note against any record."
+            noteMode
+              ? relatedName
+                ? `On ${relatedName}`
+                : "Keep context that is not a call or task."
+              : relatedName
+                ? `On ${relatedName}`
+                : "Capture a call, email, meeting, task or note against any record."
           }
         />
         <form onSubmit={submit}>
           <DialogBody className="space-y-3">
-            <div className="grid grid-cols-5 gap-1.5">
-              {types.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setType(option)}
-                  className={
-                    "h-8 rounded-lg border text-[12px] font-medium transition-colors " +
-                    (type === option
-                      ? "border-brand/40 bg-brand-soft text-brand"
-                      : "border-border bg-surface text-muted hover:text-foreground")
-                  }
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
+            {!noteMode ? (
+              <div className="grid grid-cols-5 gap-1.5">
+                {types.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setType(option)}
+                    className={
+                      "h-8 rounded-lg border text-[12px] font-medium transition-colors " +
+                      (type === option
+                        ? "border-brand/40 bg-brand-soft text-brand"
+                        : "border-border bg-surface text-muted hover:text-foreground")
+                    }
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
-            <Field label="Subject" required>
-              <Input
-                value={subject}
-                onChange={(event) => setSubject(event.target.value)}
-                placeholder={type === "Note" ? "What happened?" : "e.g. Discovery call with procurement"}
-                autoFocus
-              />
-            </Field>
-
-            <Field label="Details">
-              <Textarea
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                placeholder="Add context, decisions or next steps…"
-                rows={3}
-              />
-            </Field>
-
-            <div className="grid grid-cols-2 gap-3">
-              {type !== "Note" ? (
-                <>
-                  <Field label="Due date">
-                    <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-                  </Field>
-                  <Field label="Due time">
-                    <Input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} />
-                  </Field>
-                </>
-              ) : null}
-              <Field label="Priority">
-                <NativeSelect value={priority} onChange={(event) => setPriority(event.target.value)}>
-                  {["Low", "Normal", "High", "Urgent"].map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </NativeSelect>
+            {noteMode ? (
+              <Field label="Note" required>
+                <Textarea
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  placeholder="What happened, or what should the team remember?"
+                  rows={5}
+                  autoFocus
+                />
               </Field>
-              <Field label="Owner">
-                <NativeSelect value={ownerId} onChange={(event) => setOwnerId(event.target.value)}>
-                  {users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.fullName}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-              {type === "Call" || type === "Meeting" ? (
-                <Field label="Duration (minutes)">
-                  <Input type="number" min="0" value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="30" />
+            ) : (
+              <>
+                <Field label="Subject" required>
+                  <Input
+                    value={subject}
+                    onChange={(event) => setSubject(event.target.value)}
+                    placeholder={type === "Note" ? "What happened?" : "e.g. Discovery call with procurement"}
+                    autoFocus
+                  />
                 </Field>
-              ) : null}
-            </div>
+
+                <Field label="Details">
+                  <Textarea
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder="Add context, decisions or next steps…"
+                    rows={3}
+                  />
+                </Field>
+              </>
+            )}
+
+            {!noteMode ? (
+              <div className="grid grid-cols-2 gap-3">
+                {type !== "Note" ? (
+                  <>
+                    <Field label="Due date">
+                      <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+                    </Field>
+                    <Field label="Due time">
+                      <Input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} />
+                    </Field>
+                  </>
+                ) : null}
+                <Field label="Priority">
+                  <NativeSelect value={priority} onChange={(event) => setPriority(event.target.value)}>
+                    {["Low", "Normal", "High", "Urgent"].map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field label="Owner">
+                  <NativeSelect value={ownerId} onChange={(event) => setOwnerId(event.target.value)}>
+                    {users.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.fullName}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                {type === "Call" || type === "Meeting" ? (
+                  <Field label="Duration (minutes)">
+                    <Input type="number" min="0" value={duration} onChange={(event) => setDuration(event.target.value)} placeholder="30" />
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
 
             {!relatedId ? (
               <div className="grid grid-cols-[130px_1fr] gap-3">
@@ -228,7 +257,7 @@ export function ActivityDialog({
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              {activity ? "Save activity" : `Log ${type.toLowerCase()}`}
+              {noteMode ? "Add note" : activity ? "Save activity" : `Log ${type.toLowerCase()}`}
             </Button>
           </DialogFooter>
         </form>

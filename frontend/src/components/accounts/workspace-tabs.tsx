@@ -22,6 +22,7 @@ import { DetailField } from "@/components/ui/layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlays";
 import { Timeline } from "@/components/shared/timeline";
 import { FilesPanel } from "@/components/shared/files-panel";
+import { NotesPanel } from "@/components/shared/notes-panel";
 
 export interface WorkspaceTabsActions {
   enabled: Record<string, boolean>;
@@ -49,6 +50,7 @@ export function WorkspaceTabs({
     emails: account.emails,
   });
   const billingCount = account.quotes.length + account.invoices.length;
+  const noteCount = account.activities.filter((activity) => activity.type === "Note").length;
   const location = [account.city, account.state, account.country].filter(Boolean).join(", ");
 
   return (
@@ -70,6 +72,9 @@ export function WorkspaceTabs({
           </TabsTrigger>
           <TabsTrigger value="files" count={account.attachments.length}>
             Files
+          </TabsTrigger>
+          <TabsTrigger value="notes" count={noteCount}>
+            Notes
           </TabsTrigger>
           <TabsTrigger value="people" count={account.contacts.length}>
             People
@@ -328,6 +333,10 @@ export function WorkspaceTabs({
           attachments={account.attachments}
           onChanged={actions.refresh}
         />
+      </TabsContent>
+
+      <TabsContent value="notes">
+        <NotesPanel relatedType="Account" relatedId={account.id} relatedName={account.name} />
       </TabsContent>
 
       <TabsContent value="people">
