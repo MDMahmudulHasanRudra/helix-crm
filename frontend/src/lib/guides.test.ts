@@ -24,4 +24,10 @@ describe("guides", () => {
     expect(guideForPath("/accounts/123")?.key).toBe("accounts");
     expect(guideForPath("/nope")).toBeUndefined();
   });
+
+  it("teaches the client workspace on the accounts guide", () => {
+    const guide = GUIDES.accounts;
+    expect(guide.how.toLowerCase()).toContain("tab");
+    expect(guide.actions.map((action) => action.label).join(" ").toLowerCase()).toContain("quick action");
+  });
 });

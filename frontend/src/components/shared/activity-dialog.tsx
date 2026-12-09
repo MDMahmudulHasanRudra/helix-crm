@@ -21,6 +21,7 @@ export function ActivityDialog({
   relatedType,
   relatedId,
   relatedName,
+  defaultType,
   onSaved,
 }: {
   open: boolean;
@@ -29,11 +30,12 @@ export function ActivityDialog({
   relatedType?: string;
   relatedId?: string;
   relatedName?: string;
+  defaultType?: string;
   onSaved?: () => void;
 }) {
   const { me, users } = useWorkspace();
   const [saving, setSaving] = useState(false);
-  const [type, setType] = useState("Task");
+  const [type, setType] = useState(defaultType ?? "Task");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -48,8 +50,8 @@ export function ActivityDialog({
     open && !relatedId ? `/${recordPath(linkType)}?page=1&pageSize=200` : null,
   );
 
-  useResetOn(open ? `${activity?.id ?? "new"}:${relatedType ?? ""}:${relatedId ?? ""}` : null, () => {
-    setType(activity?.type ?? "Task");
+  useResetOn(open ? `${activity?.id ?? "new"}:${relatedType ?? ""}:${relatedId ?? ""}:${defaultType ?? "Task"}` : null, () => {
+    setType(activity?.type ?? defaultType ?? "Task");
     setSubject(activity?.subject ?? "");
     setBody(activity?.body ?? "");
     setDueDate(toDateInput(activity?.dueAt));

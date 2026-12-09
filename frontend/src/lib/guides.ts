@@ -40,12 +40,12 @@ export const GUIDES: Record<string, GuideEntry> = {
   accounts: {
     key: "accounts",
     title: "Accounts",
-    what: "Accounts are the companies you sell to and support, with their people, deals and history in one place.",
-    how: "Create an account when a company becomes a customer or prospect, then attach contacts, deals and notes to it.",
+    what: "Accounts are the companies you sell to and support, with their people, deals, billing and history collected in one workspace.",
+    how: "Open an account to see the whole relationship: health and KPIs at the top, then use the tabs to review deals, quotes and invoices, tickets, activity and people without leaving the page.",
     actions: [
-      { label: "Create an account", description: "Use New account to add a company and its key details." },
-      { label: "Add the key contacts", description: "Link the people who work there so conversations have context." },
-      { label: "Log a call or note", description: "Keep shared history on the account timeline." },
+      { label: "Read the KPI row", description: "Open pipeline, won revenue, outstanding AR and open tickets are one glance away." },
+      { label: "Work the tabs", description: "Jump between deals, billing, tickets, activity and people on the same record." },
+      { label: "Use quick actions", description: "Log an activity, schedule a meeting, or start a deal, quote, invoice or ticket." },
     ],
     related: ["Contacts", "Deals", "Activities"],
   },
