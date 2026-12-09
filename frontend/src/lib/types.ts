@@ -149,6 +149,65 @@ export interface QuoteRef {
   issueDate: string;
 }
 
+export interface EmailRef {
+  id: string;
+  direction: "Inbound" | "Outbound" | string;
+  status: string;
+  subject: string;
+  fromAddress: string;
+  toAddress: string;
+  contactName?: string | null;
+  sentAt?: string | null;
+  receivedAt?: string | null;
+  ticketId?: string | null;
+  ticketNumber?: string | null;
+  createdAt: string;
+}
+
+export interface InvoiceRef {
+  id: string;
+  number: string;
+  status: string;
+  total: number;
+  amountPaid: number;
+  balanceDue: number;
+  currency: string;
+  issueDate: string;
+  dueDate?: string | null;
+}
+
+export interface AttachmentRef {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+export interface AccountKpis {
+  openPipeline: number;
+  openDealCount: number;
+  wonRevenue: number;
+  outstandingAr: number;
+  openTicketCount: number;
+  urgentTicketCount: number;
+  lastActivityAt?: string | null;
+}
+
+export interface AccountHealth {
+  label: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface ContactKpis {
+  openDeals: number;
+  openPipeline: number;
+  openTickets: number;
+  lastActivityAt?: string | null;
+}
+
 export interface AccountDetail {
   id: string;
   name: string;
@@ -179,6 +238,11 @@ export interface AccountDetail {
   quotes: QuoteRef[];
   customFields: CustomFieldValue[];
   audit: AuditEntry[];
+  invoices: InvoiceRef[];
+  attachments: AttachmentRef[];
+  emails: EmailRef[];
+  kpis: AccountKpis;
+  health: AccountHealth;
 }
 
 export interface ContactListItem {
@@ -227,6 +291,9 @@ export interface ContactDetail {
   tickets: TicketRef[];
   customFields: CustomFieldValue[];
   audit: AuditEntry[];
+  emails: EmailRef[];
+  attachments: AttachmentRef[];
+  kpis: ContactKpis;
 }
 
 export interface LeadListItem {
