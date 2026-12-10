@@ -6,8 +6,11 @@ Status legend: **✔ shipped** · **◐ partial** (core flow present, advanced e
 
 | Capability | Helix | Notes |
 | --- | --- | --- |
-| Accounts (companies) | ✔ | Search, owner/status filters, sort, pagination, CSV, tags, rich profile |
-| Contacts | ✔ | Account roll-up, primary contact, owner, tags, linked deals/tickets |
+| Accounts (companies) | ✔ | Search, owner/status filters, sort, pagination, CSV, tags, rich profile, full 360° workspace |
+| Contacts | ✔ | Account roll-up, primary contact, owner, tags, linked deals/tickets, full 360° workspace |
+| Client 360 | ✔ | Accounts and contacts open as one internal record: identity header with health and owner, KPI row (open deals, pipeline, tickets, last touch), tabs for overview, deals, billing, tickets, activity and comms, files, notes and people, plus module-gated quick actions |
+| Unified timeline | ✔ | Logged activities, notes and inbound/outbound email merge newest-first with filters; inbound mail is derived from tickets plus contact-email matching, no schema change |
+| Files & attachments | ✔ | Validated upload (`.pdf .png .jpg .jpeg .gif .webp .svg .doc .docx .xls .xlsx .csv .txt .md .zip`, 20 MB max), authenticated download, confirmed delete, drag-and-drop |
 | Leads | ✔ | Table + kanban by status, score, estimated value, source, qualification notes |
 | Lead conversion | ✔ | Creates/links account, contact and deal, records conversion audit |
 | Deals | ✔ | Configurable pipelines, kanban drag, table view, probability, close date, won/lost |
@@ -73,12 +76,14 @@ Status legend: **✔ shipped** · **◐ partial** (core flow present, advanced e
 | Notifications | ✔ | Inbox popover, mark one/all read |
 | Dashboard | ✔ | KPIs, revenue trend, pipeline, leaderboard, tasks, recent activity, tickets, top deals |
 | Settings | ✔ | Profile, team, pipelines, custom fields, autonomous engines, automations, canned responses, email mailboxes/outbox/review/suppressions, workspace branding/currency/timezone, appearance |
+| Workspace currency | ✔ | One currency for the whole workspace, default BDT, admin-changeable in Settings; every amount formats through a single money layer (no FX or per-user currency) |
+| In-app guidance | ✔ | Per-module guides and hints, teaching empty states, and a shortcuts dialog so each surface explains what it is for |
 | Workflow automation | ◐ | Rules on lead created / deal won / ticket created / quote accepted that create a task or notify the owner; no conditions yet |
 | Dark mode | ✔ | Token-driven, persisted locally |
 | CSV exports | ✔ | RFC 4180 with BOM |
 | API reference | ✔ | Scalar UI + OpenAPI document |
 | Docker packaging | ✔ | Compose with db/api/web; health-checked database |
-| Tests | ✔ | 82 unit tests plus a PostgreSQL integration suite (tenancy, duplicate merge, lead conversion, email credentials/threading/suppression/review) that runs when `HELIX_TEST_POSTGRES` is set; no browser E2E yet |
+| Tests | ✔ | 193 backend unit tests, 36 PostgreSQL integration tests (tenancy, workspace aggregates, duplicate merge, lead conversion, email credentials/threading/suppression/review) that run when `HELIX_TEST_POSTGRES` is set, and 97 frontend tests; no browser E2E yet |
 
 ## Deliberate gaps (roadmap)
 
@@ -86,7 +91,7 @@ Status legend: **✔ shipped** · **◐ partial** (core flow present, advanced e
 - Email open/click tracking, scheduled send and sequence automation
 - Lead capture endpoints, per-organisation API keys and outbound webhooks
 - Quote/invoice PDF delivery, public view links, accept/decline and payment links
-- File attachments on records
+- Document management with folders, versioning and client portal sharing (basic record files are shipped)
 - Ownership-based record visibility for reps
 - Email/calendar sync and sequence automation
 - Conditional workflow rules and approval chains
