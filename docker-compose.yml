@@ -53,6 +53,8 @@ services:
     volumes:
       # Mailbox passwords are encrypted with a key ring that must survive restarts.
       - helix_dpkeys:/app/.dataprotection-keys
+      # Attachment metadata lives in Postgres; the bytes must survive container recreation too.
+      - helix_uploads:/app/.uploads
     depends_on:
       db:
         condition: service_healthy
@@ -78,3 +80,4 @@ services:
 volumes:
   helix_pgdata:
   helix_dpkeys:
+  helix_uploads:

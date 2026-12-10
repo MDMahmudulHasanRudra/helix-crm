@@ -15,6 +15,8 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 EXPOSE 8080
 COPY --from=build /app/publish .
 # The DataProtection key ring lives here so encrypted mailbox passwords survive restarts.
-RUN mkdir -p /app/.dataprotection-keys && chown -R $APP_UID:$APP_UID /app/.dataprotection-keys
+# Uploaded attachments live beside it and are mounted as a volume in compose.
+RUN mkdir -p /app/.dataprotection-keys /app/.uploads \
+    && chown -R $APP_UID:$APP_UID /app/.dataprotection-keys /app/.uploads
 USER $APP_UID
 ENTRYPOINT ["dotnet", "HelixCrm.Api.dll"]

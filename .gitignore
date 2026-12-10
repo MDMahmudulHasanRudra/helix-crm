@@ -19,6 +19,9 @@ publish/
 # ASP.NET DataProtection key ring (encrypts mailbox passwords)
 .dataprotection-keys/
 
+# uploaded attachment bytes in local dev
+.uploads/
+
 # logs
 *.log
 npm-debug.log*
