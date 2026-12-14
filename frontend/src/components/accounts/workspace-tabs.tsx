@@ -45,6 +45,15 @@ export function WorkspaceTabs({
   const { format } = useMoney();
   const can = (key: string) => actions.enabled[key] !== false;
 
+  // A module that is off hides its tab as well as its quick action. Overview and
+  // Files stay because they describe the record itself, not an optional module.
+  const showDeals = can("deals");
+  const showBilling = can("quotes") || can("invoices");
+  const showTickets = can("tickets");
+  const showActivity = can("activities");
+  const showNotes = can("activities");
+  const showPeople = can("contacts");
+
   const timeline = buildTimeline({
     activities: account.activities,
     emails: account.emails,
@@ -58,27 +67,39 @@ export function WorkspaceTabs({
       <div className="overflow-x-auto border-b border-border px-3 py-2.5">
         <TabsList className="min-w-max">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="deals" count={account.deals.length}>
-            Deals
-          </TabsTrigger>
-          <TabsTrigger value="billing" count={billingCount}>
-            Quotes &amp; Invoices
-          </TabsTrigger>
-          <TabsTrigger value="tickets" count={account.tickets.length}>
-            Tickets
-          </TabsTrigger>
-          <TabsTrigger value="activity" count={timeline.length}>
-            Activity &amp; Comms
-          </TabsTrigger>
+          {showDeals ? (
+            <TabsTrigger value="deals" count={account.deals.length}>
+              Deals
+            </TabsTrigger>
+          ) : null}
+          {showBilling ? (
+            <TabsTrigger value="billing" count={billingCount}>
+              Quotes &amp; Invoices
+            </TabsTrigger>
+          ) : null}
+          {showTickets ? (
+            <TabsTrigger value="tickets" count={account.tickets.length}>
+              Tickets
+            </TabsTrigger>
+          ) : null}
+          {showActivity ? (
+            <TabsTrigger value="activity" count={timeline.length}>
+              Activity &amp; Comms
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="files" count={account.attachments.length}>
             Files
           </TabsTrigger>
-          <TabsTrigger value="notes" count={noteCount}>
-            Notes
-          </TabsTrigger>
-          <TabsTrigger value="people" count={account.contacts.length}>
-            People
-          </TabsTrigger>
+          {showNotes ? (
+            <TabsTrigger value="notes" count={noteCount}>
+              Notes
+            </TabsTrigger>
+          ) : null}
+          {showPeople ? (
+            <TabsTrigger value="people" count={account.contacts.length}>
+              People
+            </TabsTrigger>
+          ) : null}
         </TabsList>
       </div>
 
@@ -130,201 +151,209 @@ export function WorkspaceTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="deals">
-        {account.deals.length ? (
-          <div className="divide-y divide-border">
-            {account.deals.map((deal) => (
-              <Link
-                key={deal.id}
-                href={`/deals/${deal.id}`}
-                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-              >
-                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: deal.stageColor }} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12.5px] font-medium text-foreground">{deal.name}</div>
-                  <div className="text-[10.5px] text-muted">
-                    {deal.stageName} ·{" "}
-                    {deal.expectedCloseDate ? `closes ${formatDate(deal.expectedCloseDate)}` : "no close date"}
+      {showDeals ? (
+        <TabsContent value="deals">
+          {account.deals.length ? (
+            <div className="divide-y divide-border">
+              {account.deals.map((deal) => (
+                <Link
+                  key={deal.id}
+                  href={`/deals/${deal.id}`}
+                  className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                >
+                  <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: deal.stageColor }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12.5px] font-medium text-foreground">{deal.name}</div>
+                    <div className="text-[10.5px] text-muted">
+                      {deal.stageName} ·{" "}
+                      {deal.expectedCloseDate ? `closes ${formatDate(deal.expectedCloseDate)}` : "no close date"}
+                    </div>
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[12.5px] font-semibold tabular-nums">
-                    {format(deal.amount, { compact: true })}
+                  <div className="text-right">
+                    <div className="text-[12.5px] font-semibold tabular-nums">
+                      {format(deal.amount, { compact: true })}
+                    </div>
+                    <StatusBadge status={deal.status} dot={false} className="mt-0.5" />
                   </div>
-                  <StatusBadge status={deal.status} dot={false} className="mt-0.5" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <EmptyTab
-            icon={<CircleDollarSign />}
-            title="No deals yet"
-            description="Create an opportunity to start tracking pipeline for this account."
-            action={
-              can("deals") ? (
-                <Button size="xs" variant="primary" onClick={actions.createDeal}>
-                  <Plus className="size-3" /> Create deal
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
-      </TabsContent>
-
-      <TabsContent value="billing">
-        {billingCount ? (
-          <div className="divide-y divide-border">
-            <BillingSection
-              title="Quotes"
-              count={account.quotes.length}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyTab
+              icon={<CircleDollarSign />}
+              title="No deals yet"
+              description="Create an opportunity to start tracking pipeline for this account."
               action={
-                can("quotes") ? (
-                  <Button size="xs" variant="secondary" onClick={actions.createQuote}>
-                    <Plus className="size-3" /> New quote
+                can("deals") ? (
+                  <Button size="xs" variant="primary" onClick={actions.createDeal}>
+                    <Plus className="size-3" /> Create deal
                   </Button>
-                ) : null
+                ) : undefined
               }
-            >
-              {account.quotes.length ? (
-                account.quotes.map((quote) => (
-                  <Link
-                    key={quote.id}
-                    href={`/quotes/${quote.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-                  >
-                    <span className="font-mono text-[10.5px] text-faint">{quote.number}</span>
-                    <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
-                      {formatDate(quote.issueDate)}
-                    </span>
-                    <span className="text-[12px] font-medium tabular-nums">{format(quote.total)}</span>
-                    <StatusBadge status={quote.status} />
-                  </Link>
-                ))
-              ) : (
-                <p className="px-4 py-3 text-[11.5px] text-muted">No quotes yet.</p>
-              )}
-            </BillingSection>
+            />
+          )}
+        </TabsContent>
+      ) : null}
 
-            <BillingSection
-              title="Invoices"
-              count={account.invoices.length}
-              action={
-                can("invoices") ? (
-                  <Button size="xs" variant="secondary" onClick={actions.createInvoice}>
-                    <Plus className="size-3" /> New invoice
-                  </Button>
-                ) : null
-              }
-            >
-              {account.invoices.length ? (
-                account.invoices.map((invoice) => (
-                  <Link
-                    key={invoice.id}
-                    href={`/invoices/${invoice.id}`}
-                    className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-                  >
-                    <span className="font-mono text-[10.5px] text-faint">{invoice.number}</span>
-                    <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
-                      {formatDate(invoice.issueDate)}
-                      {invoice.dueDate ? (
-                        <span className="text-[10.5px] text-muted"> · due {formatDate(invoice.dueDate)}</span>
-                      ) : null}
-                    </span>
-                    <span className="text-right">
-                      <span className="block text-[12px] font-medium tabular-nums">{format(invoice.total)}</span>
-                      {invoice.balanceDue > 0 ? (
-                        <span className="block text-[10.5px] text-warning">
-                          {format(invoice.balanceDue, { decimals: true })} due
-                        </span>
-                      ) : null}
-                    </span>
-                    <StatusBadge status={invoice.status} />
-                  </Link>
-                ))
-              ) : (
-                <p className="px-4 py-3 text-[11.5px] text-muted">No invoices yet.</p>
-              )}
-            </BillingSection>
-          </div>
-        ) : (
-          <EmptyTab
-            icon={<Receipt />}
-            title="No quotes or invoices yet"
-            description="Turn this relationship into revenue: send a quote, then bill it with an invoice."
-            action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {can("quotes") ? (
-                  <Button size="xs" variant="primary" onClick={actions.createQuote}>
-                    <Plus className="size-3" /> New quote
-                  </Button>
-                ) : null}
-                {can("invoices") ? (
-                  <Button size="xs" variant="outline" onClick={actions.createInvoice}>
-                    <Receipt className="size-3" /> New invoice
-                  </Button>
-                ) : null}
-              </div>
-            }
-          />
-        )}
-      </TabsContent>
-
-      <TabsContent value="tickets">
-        {account.tickets.length ? (
-          <div className="divide-y divide-border">
-            {account.tickets.map((ticket) => (
-              <Link
-                key={ticket.id}
-                href={`/tickets/${ticket.id}`}
-                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+      {showBilling ? (
+        <TabsContent value="billing">
+          {billingCount ? (
+            <div className="divide-y divide-border">
+              <BillingSection
+                title="Quotes"
+                count={account.quotes.length}
+                action={
+                  can("quotes") ? (
+                    <Button size="xs" variant="secondary" onClick={actions.createQuote}>
+                      <Plus className="size-3" /> New quote
+                    </Button>
+                  ) : null
+                }
               >
-                <span className="font-mono text-[10.5px] text-faint">{ticket.number}</span>
-                <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{ticket.subject}</span>
-                <StatusBadge status={ticket.status} />
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <EmptyTab
-            icon={<LifeBuoy />}
-            title="No support tickets"
-            description="When this client emails support, the thread lands here with its full history."
-            action={
-              can("tickets") ? (
-                <Button size="xs" variant="primary" onClick={actions.createTicket}>
-                  <Plus className="size-3" /> New ticket
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
-      </TabsContent>
+                {account.quotes.length ? (
+                  account.quotes.map((quote) => (
+                    <Link
+                      key={quote.id}
+                      href={`/quotes/${quote.id}`}
+                      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                    >
+                      <span className="font-mono text-[10.5px] text-faint">{quote.number}</span>
+                      <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
+                        {formatDate(quote.issueDate)}
+                      </span>
+                      <span className="text-[12px] font-medium tabular-nums">{format(quote.total)}</span>
+                      <StatusBadge status={quote.status} />
+                    </Link>
+                  ))
+                ) : (
+                  <p className="px-4 py-3 text-[11.5px] text-muted">No quotes yet.</p>
+                )}
+              </BillingSection>
 
-      <TabsContent value="activity">
-        <div className="flex items-center justify-between px-4 py-2.5">
-          <span className="text-[11.5px] text-muted">
-            {pluralize(timeline.length, "item")} across activity, email and notes
-          </span>
-          {can("activities") ? (
-            <Button size="xs" variant="secondary" onClick={actions.logActivity}>
-              <Plus className="size-3" /> Log activity
-            </Button>
-          ) : null}
-        </div>
-        <div className="border-t border-border">
-          <Timeline
-            items={timeline}
-            emptyAction={
-              can("activities") ? (
-                <Button size="xs" variant="primary" onClick={actions.logActivity}>
-                  <Plus className="size-3" /> Log the first activity
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
-      </TabsContent>
+              <BillingSection
+                title="Invoices"
+                count={account.invoices.length}
+                action={
+                  can("invoices") ? (
+                    <Button size="xs" variant="secondary" onClick={actions.createInvoice}>
+                      <Plus className="size-3" /> New invoice
+                    </Button>
+                  ) : null
+                }
+              >
+                {account.invoices.length ? (
+                  account.invoices.map((invoice) => (
+                    <Link
+                      key={invoice.id}
+                      href={`/invoices/${invoice.id}`}
+                      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                    >
+                      <span className="font-mono text-[10.5px] text-faint">{invoice.number}</span>
+                      <span className="min-w-0 flex-1 text-[12.5px] text-foreground">
+                        {formatDate(invoice.issueDate)}
+                        {invoice.dueDate ? (
+                          <span className="text-[10.5px] text-muted"> · due {formatDate(invoice.dueDate)}</span>
+                        ) : null}
+                      </span>
+                      <span className="text-right">
+                        <span className="block text-[12px] font-medium tabular-nums">{format(invoice.total)}</span>
+                        {invoice.balanceDue > 0 ? (
+                          <span className="block text-[10.5px] text-warning">
+                            {format(invoice.balanceDue, { decimals: true })} due
+                          </span>
+                        ) : null}
+                      </span>
+                      <StatusBadge status={invoice.status} />
+                    </Link>
+                  ))
+                ) : (
+                  <p className="px-4 py-3 text-[11.5px] text-muted">No invoices yet.</p>
+                )}
+              </BillingSection>
+            </div>
+          ) : (
+            <EmptyTab
+              icon={<Receipt />}
+              title="No quotes or invoices yet"
+              description="Turn this relationship into revenue: send a quote, then bill it with an invoice."
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {can("quotes") ? (
+                    <Button size="xs" variant="primary" onClick={actions.createQuote}>
+                      <Plus className="size-3" /> New quote
+                    </Button>
+                  ) : null}
+                  {can("invoices") ? (
+                    <Button size="xs" variant="outline" onClick={actions.createInvoice}>
+                      <Receipt className="size-3" /> New invoice
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            />
+          )}
+        </TabsContent>
+      ) : null}
+
+      {showTickets ? (
+        <TabsContent value="tickets">
+          {account.tickets.length ? (
+            <div className="divide-y divide-border">
+              {account.tickets.map((ticket) => (
+                <Link
+                  key={ticket.id}
+                  href={`/tickets/${ticket.id}`}
+                  className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                >
+                  <span className="font-mono text-[10.5px] text-faint">{ticket.number}</span>
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{ticket.subject}</span>
+                  <StatusBadge status={ticket.status} />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyTab
+              icon={<LifeBuoy />}
+              title="No support tickets"
+              description="When this client emails support, the thread lands here with its full history."
+              action={
+                can("tickets") ? (
+                  <Button size="xs" variant="primary" onClick={actions.createTicket}>
+                    <Plus className="size-3" /> New ticket
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+        </TabsContent>
+      ) : null}
+
+      {showActivity ? (
+        <TabsContent value="activity">
+          <div className="flex items-center justify-between px-4 py-2.5">
+            <span className="text-[11.5px] text-muted">
+              {pluralize(timeline.length, "item")} across activity, email and notes
+            </span>
+            {can("activities") ? (
+              <Button size="xs" variant="secondary" onClick={actions.logActivity}>
+                <Plus className="size-3" /> Log activity
+              </Button>
+            ) : null}
+          </div>
+          <div className="border-t border-border">
+            <Timeline
+              items={timeline}
+              emptyAction={
+                can("activities") ? (
+                  <Button size="xs" variant="primary" onClick={actions.logActivity}>
+                    <Plus className="size-3" /> Log the first activity
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        </TabsContent>
+      ) : null}
 
       <TabsContent value="files">
         <FilesPanel
@@ -335,47 +364,51 @@ export function WorkspaceTabs({
         />
       </TabsContent>
 
-      <TabsContent value="notes">
-        <NotesPanel relatedType="Account" relatedId={account.id} relatedName={account.name} />
-      </TabsContent>
+      {showNotes ? (
+        <TabsContent value="notes">
+          <NotesPanel relatedType="Account" relatedId={account.id} relatedName={account.name} />
+        </TabsContent>
+      ) : null}
 
-      <TabsContent value="people">
-        {account.contacts.length ? (
-          <div className="divide-y divide-border">
-            {account.contacts.map((contact) => (
-              <Link
-                key={contact.id}
-                href={`/contacts/${contact.id}`}
-                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-              >
-                <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-[10px] font-semibold text-muted">
-                  {contact.fullName.split(" ").map((part) => part[0]).slice(0, 2).join("")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12.5px] font-medium text-foreground">{contact.fullName}</div>
-                  <div className="truncate text-[11px] text-muted">
-                    {contact.title ?? "—"} · {contact.email ?? "No email"}
+      {showPeople ? (
+        <TabsContent value="people">
+          {account.contacts.length ? (
+            <div className="divide-y divide-border">
+              {account.contacts.map((contact) => (
+                <Link
+                  key={contact.id}
+                  href={`/contacts/${contact.id}`}
+                  className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                >
+                  <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-[10px] font-semibold text-muted">
+                    {contact.fullName.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12.5px] font-medium text-foreground">{contact.fullName}</div>
+                    <div className="truncate text-[11px] text-muted">
+                      {contact.title ?? "—"} · {contact.email ?? "No email"}
+                    </div>
                   </div>
-                </div>
-                <span className="text-[10.5px] text-faint">Open 360°</span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <EmptyTab
-            icon={<Users />}
-            title="No contacts yet"
-            description="Add the people you work with so every deal, ticket and email has a face."
-            action={
-              can("contacts") ? (
-                <Button size="xs" variant="primary" onClick={actions.addContact}>
-                  <Plus className="size-3" /> Add contact
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
-      </TabsContent>
+                  <span className="text-[10.5px] text-faint">Open 360°</span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyTab
+              icon={<Users />}
+              title="No contacts yet"
+              description="Add the people you work with so every deal, ticket and email has a face."
+              action={
+                can("contacts") ? (
+                  <Button size="xs" variant="primary" onClick={actions.addContact}>
+                    <Plus className="size-3" /> Add contact
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
+        </TabsContent>
+      ) : null}
 
       <div className="border-t border-border bg-surface-2/30 px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[10.5px] text-faint">

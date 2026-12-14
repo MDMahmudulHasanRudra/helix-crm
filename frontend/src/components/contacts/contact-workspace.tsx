@@ -73,6 +73,13 @@ export function ContactWorkspace({
   const timeline = buildTimeline({ activities: contact.activities, emails: contact.emails });
   const noteCount = contact.activities.filter((activity) => activity.type === "Note").length;
 
+  // A module that is off hides its tab as well as its quick action. Overview and
+  // Files stay because they describe the record itself, not an optional module.
+  const showDeals = can("deals");
+  const showTickets = can("tickets");
+  const showActivity = can("activities");
+  const showNotes = can("activities");
+
   function openActivity(type: string) {
     setActivityType(type);
     setActivityOpen(true);
@@ -298,21 +305,29 @@ export function ContactWorkspace({
             <div className="overflow-x-auto border-b border-border px-3 py-2.5">
               <TabsList className="min-w-max">
                 <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="deals" count={contact.deals.length}>
-                  Deals
-                </TabsTrigger>
-                <TabsTrigger value="tickets" count={contact.tickets.length}>
-                  Tickets
-                </TabsTrigger>
-                <TabsTrigger value="activity" count={timeline.length}>
-                  Activity &amp; Comms
-                </TabsTrigger>
+                {showDeals ? (
+                  <TabsTrigger value="deals" count={contact.deals.length}>
+                    Deals
+                  </TabsTrigger>
+                ) : null}
+                {showTickets ? (
+                  <TabsTrigger value="tickets" count={contact.tickets.length}>
+                    Tickets
+                  </TabsTrigger>
+                ) : null}
+                {showActivity ? (
+                  <TabsTrigger value="activity" count={timeline.length}>
+                    Activity &amp; Comms
+                  </TabsTrigger>
+                ) : null}
                 <TabsTrigger value="files" count={contact.attachments.length}>
                   Files
                 </TabsTrigger>
-                <TabsTrigger value="notes" count={noteCount}>
-                  Notes
-                </TabsTrigger>
+                {showNotes ? (
+                  <TabsTrigger value="notes" count={noteCount}>
+                    Notes
+                  </TabsTrigger>
+                ) : null}
               </TabsList>
             </div>
 
@@ -366,98 +381,104 @@ export function ContactWorkspace({
               </div>
             </TabsContent>
 
-            <TabsContent value="deals">
-              {contact.deals.length ? (
-                <div className="divide-y divide-border">
-                  {contact.deals.map((deal) => (
-                    <Link
-                      key={deal.id}
-                      href={`/deals/${deal.id}`}
-                      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-                    >
-                      <span className="size-1.5 rounded-full" style={{ backgroundColor: deal.stageColor }} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[12.5px] font-medium text-foreground">{deal.name}</div>
-                        <div className="text-[10.5px] text-muted">{deal.stageName}</div>
-                      </div>
-                      <span className="text-[12px] font-semibold tabular-nums">
-                        {format(deal.amount, { compact: true })}
-                      </span>
-                      <StatusBadge status={deal.status} />
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <EmptyTab
-                  icon={<CircleDollarSign />}
-                  title="No deals yet"
-                  description="Deals where this contact is primary will appear here."
-                  action={
-                    can("deals") ? (
-                      <Button size="xs" variant="primary" onClick={() => router.push(dealHref)}>
-                        <Plus className="size-3" /> Create deal
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )}
-            </TabsContent>
+            {showDeals ? (
+              <TabsContent value="deals">
+                {contact.deals.length ? (
+                  <div className="divide-y divide-border">
+                    {contact.deals.map((deal) => (
+                      <Link
+                        key={deal.id}
+                        href={`/deals/${deal.id}`}
+                        className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                      >
+                        <span className="size-1.5 rounded-full" style={{ backgroundColor: deal.stageColor }} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[12.5px] font-medium text-foreground">{deal.name}</div>
+                          <div className="text-[10.5px] text-muted">{deal.stageName}</div>
+                        </div>
+                        <span className="text-[12px] font-semibold tabular-nums">
+                          {format(deal.amount, { compact: true })}
+                        </span>
+                        <StatusBadge status={deal.status} />
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyTab
+                    icon={<CircleDollarSign />}
+                    title="No deals yet"
+                    description="Deals where this contact is primary will appear here."
+                    action={
+                      can("deals") ? (
+                        <Button size="xs" variant="primary" onClick={() => router.push(dealHref)}>
+                          <Plus className="size-3" /> Create deal
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                )}
+              </TabsContent>
+            ) : null}
 
-            <TabsContent value="tickets">
-              {contact.tickets.length ? (
-                <div className="divide-y divide-border">
-                  {contact.tickets.map((ticket) => (
-                    <Link
-                      key={ticket.id}
-                      href={`/tickets/${ticket.id}`}
-                      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
-                    >
-                      <span className="font-mono text-[10.5px] text-faint">{ticket.number}</span>
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{ticket.subject}</span>
-                      <StatusBadge status={ticket.status} />
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <EmptyTab
-                  icon={<LifeBuoy />}
-                  title="No tickets"
-                  description="Support conversations with this contact will show up here."
-                  action={
-                    can("tickets") ? (
-                      <Button size="xs" variant="primary" onClick={() => setTicketOpen(true)}>
-                        <Plus className="size-3" /> New ticket
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )}
-            </TabsContent>
+            {showTickets ? (
+              <TabsContent value="tickets">
+                {contact.tickets.length ? (
+                  <div className="divide-y divide-border">
+                    {contact.tickets.map((ticket) => (
+                      <Link
+                        key={ticket.id}
+                        href={`/tickets/${ticket.id}`}
+                        className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/50"
+                      >
+                        <span className="font-mono text-[10.5px] text-faint">{ticket.number}</span>
+                        <span className="min-w-0 flex-1 truncate text-[12.5px] text-foreground">{ticket.subject}</span>
+                        <StatusBadge status={ticket.status} />
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyTab
+                    icon={<LifeBuoy />}
+                    title="No tickets"
+                    description="Support conversations with this contact will show up here."
+                    action={
+                      can("tickets") ? (
+                        <Button size="xs" variant="primary" onClick={() => setTicketOpen(true)}>
+                          <Plus className="size-3" /> New ticket
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                )}
+              </TabsContent>
+            ) : null}
 
-            <TabsContent value="activity">
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <span className="text-[11.5px] text-muted">
-                  {pluralize(timeline.length, "item")} across activity, email and notes
-                </span>
-                {can("activities") ? (
-                  <Button size="xs" variant="secondary" onClick={() => openActivity("Task")}>
-                    <Plus className="size-3" /> Log activity
-                  </Button>
-                ) : null}
-              </div>
-              <div className="border-t border-border">
-                <Timeline
-                  items={timeline}
-                  emptyAction={
-                    can("activities") ? (
-                      <Button size="xs" variant="primary" onClick={() => openActivity("Task")}>
-                        <Plus className="size-3" /> Log the first activity
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              </div>
-            </TabsContent>
+            {showActivity ? (
+              <TabsContent value="activity">
+                <div className="flex items-center justify-between px-4 py-2.5">
+                  <span className="text-[11.5px] text-muted">
+                    {pluralize(timeline.length, "item")} across activity, email and notes
+                  </span>
+                  {can("activities") ? (
+                    <Button size="xs" variant="secondary" onClick={() => openActivity("Task")}>
+                      <Plus className="size-3" /> Log activity
+                    </Button>
+                  ) : null}
+                </div>
+                <div className="border-t border-border">
+                  <Timeline
+                    items={timeline}
+                    emptyAction={
+                      can("activities") ? (
+                        <Button size="xs" variant="primary" onClick={() => openActivity("Task")}>
+                          <Plus className="size-3" /> Log the first activity
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </div>
+              </TabsContent>
+            ) : null}
 
             <TabsContent value="files">
               <FilesPanel
@@ -468,9 +489,11 @@ export function ContactWorkspace({
               />
             </TabsContent>
 
-            <TabsContent value="notes">
-              <NotesPanel relatedType="Contact" relatedId={contact.id} relatedName={contact.fullName} />
-            </TabsContent>
+            {showNotes ? (
+              <TabsContent value="notes">
+                <NotesPanel relatedType="Contact" relatedId={contact.id} relatedName={contact.fullName} />
+              </TabsContent>
+            ) : null}
           </Tabs>
         </Card>
 
